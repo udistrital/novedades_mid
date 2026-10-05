@@ -1,0 +1,26 @@
+{
+  "tipo_acta": "adicion_prorroga",
+  "datos": {
+    "contrato": {
+      "numero_contrato": "1234",
+      "vigencia": 2024,
+      "objeto_contrato": "Prestar servicios profesionales de apoyo administrativo",
+      "valor_contrato": "10000000",
+      "plazo": "tres (3) meses",
+      "fecha_suscripcion": "2024-02-05",
+      "fecha_inicio": "2024-03-01",
+      "cdp_numero": "CDP-001",
+      "cdp_vigencia": 2024,
+      "contratista": {"nombre": "Juan Pérez", "documento": "1010101010"},
+      "ordenador": {"nombre": "Ana Ordenador", "documento": "3030303030", "rol": "Ordenador del Gasto"}
+    },
+    "valor_adicion": 2000000,
+    "prorroga_meses": 2,
+    "prorroga_dias": 15,
+    "numero_oficio": "OF-321",
+    "fecha_oficio": "2024-05-15",
+    "numero_solicitud": "SN-123",
+    "fecha_solicitud": "2024-05-14",
+    "fecha_expedicion_acta": "2024-05-20"
+  }
+}
