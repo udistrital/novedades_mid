@@ -184,6 +184,58 @@
                 }
             }
         },
+        "/novedad/generaracta": {
+            "post": {
+                "tags": [
+                    "novedad"
+                ],
+                "description": "Genera un PDF en base64 para suspensión, reinicio, adición y prórroga, cesión o terminación y liquidación. El objeto datos depende de tipo_acta; consulte los ejemplos en examples/actas.",
+                "operationId": "ActasController.GenerarActa",
+                "parameters": [
+                    {
+                        "in": "body",
+                        "name": "body",
+                        "description": "Tipo de acta y datos específicos; fechas YYYY-MM-DD y valores monetarios decimales",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/models.GenerarActaRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#/definitions/models.ActaResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "JSON inválido",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorActaResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Datos del acta inválidos",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorActaResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "No fue posible generar el acta",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorActaResponse"
+                        }
+                    }
+                },
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ]
+            }
+        },
         "/novedad/{id}": {
             "delete": {
                 "tags": [
@@ -547,6 +599,55 @@
             "title": "map[string]interface{}",
             "type": "object"
         },
+        "models.ActaMetadata": {
+            "title": "ActaMetadata",
+            "type": "object",
+            "properties": {
+                "codigo_formato": {
+                    "type": "string"
+                },
+                "fecha_generacion": {
+                    "type": "string",
+                    "format": "date-time"
+                },
+                "numero_contrato": {
+                    "type": "string"
+                },
+                "size_bytes": {
+                    "type": "integer",
+                    "format": "int64"
+                },
+                "tipo_acta": {
+                    "$ref": "#/definitions/models.TipoActa"
+                },
+                "version_formato": {
+                    "type": "string"
+                },
+                "vigencia": {
+                    "type": "integer",
+                    "format": "int64"
+                }
+            }
+        },
+        "models.ActaResponse": {
+            "title": "ActaResponse",
+            "type": "object",
+            "properties": {
+                "file_base64": {
+                    "type": "string",
+                    "description": "Contenido del PDF codificado en base64."
+                },
+                "filename": {
+                    "type": "string"
+                },
+                "metadata": {
+                    "$ref": "#/definitions/models.ActaMetadata"
+                },
+                "success": {
+                    "type": "boolean"
+                }
+            }
+        },
         "models.Alert": {
             "title": "Alert",
             "type": "object",
@@ -562,6 +663,63 @@
                 }
             }
         },
+        "models.GenerarActaRequest": {
+            "title": "GenerarActaRequest",
+            "type": "object",
+            "properties": {
+                "datos": {
+                    "type": "object",
+                    "description": "Objeto específico según tipo_acta. Consulte examples/actas para las cinco solicitudes completas."
+                },
+                "tipo_acta": {
+                    "$ref": "#/definitions/models.TipoActa"
+                }
+            },
+            "required": [
+                "tipo_acta",
+                "datos"
+            ],
+            "example": {
+                "tipo_acta": "suspension",
+                "datos": {
+                    "contrato": {
+                        "numero_contrato": "1234",
+                        "vigencia": 2024,
+                        "tipo_contrato": "Contrato de Prestación de Servicios",
+                        "objeto_contrato": "Prestar servicios profesionales de apoyo administrativo",
+                        "valor_contrato": "10000000",
+                        "plazo": "tres (3) meses",
+                        "fecha_suscripcion": "2024-02-05",
+                        "fecha_inicio": "2024-03-01",
+                        "cdp_numero": "CDP-001",
+                        "rp_numero": "RP-001",
+                        "contratista": {
+                            "nombre": "Juan Pérez",
+                            "documento": "1010101010"
+                        },
+                        "supervisor": {
+                            "nombre": "María Supervisor",
+                            "documento": "2020202020",
+                            "rol": "Supervisor"
+                        },
+                        "ordenador": {
+                            "nombre": "Ana Ordenador",
+                            "documento": "3030303030",
+                            "rol": "Ordenador del Gasto"
+                        }
+                    },
+                    "fecha_inicio_suspension": "2024-04-10",
+                    "fecha_fin_suspension": "2024-04-30",
+                    "motivo": "Fuerza mayor comprobada por cierre de sede",
+                    "fecha_solicitud": "2024-04-05",
+                    "numero_oficio_supervisor": "OF-456",
+                    "fecha_oficio_supervisor": "2024-04-06",
+                    "numero_oficio_ordenador": "OF-789",
+                    "fecha_oficio_ordenador": "2024-04-08",
+                    "fecha_expedicion_acta": "2024-04-09"
+                }
+            }
+        },
         "models.Novedades": {
             "title": "Novedades",
             "type": "object"
@@ -570,9 +728,52 @@
             "title": "Replica",
             "type": "object"
         },
+        "models.TipoActa": {
+            "title": "TipoActa",
+            "type": "string",
+            "enum": [
+                "suspension",
+                "reinicio",
+                "adicion_prorroga",
+                "cesion",
+                "terminacion_liquidacion"
+            ],
+            "example": "suspension"
+        },
         "{}": {
             "title": "{}",
             "type": "object"
+        },
+        "models.DetalleValidacionActa": {
+            "title": "DetalleValidacionActa",
+            "type": "object",
+            "properties": {
+                "campo": {
+                    "type": "string"
+                },
+                "mensaje": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.ErrorActaResponse": {
+            "title": "ErrorActaResponse",
+            "type": "object",
+            "properties": {
+                "success": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "error": {
+                    "type": "string"
+                },
+                "detail": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.DetalleValidacionActa"
+                    }
+                }
+            }
         }
     },
     "tags": [

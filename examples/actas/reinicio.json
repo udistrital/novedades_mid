@@ -1,0 +1,23 @@
+{
+  "tipo_acta": "reinicio",
+  "datos": {
+    "contrato": {
+      "numero_contrato": "1234",
+      "vigencia": 2024,
+      "objeto_contrato": "Prestar servicios profesionales de apoyo administrativo",
+      "valor_contrato": 10000000,
+      "plazo": "tres (3) meses",
+      "plazo_dias": 90,
+      "fecha_suscripcion": "2024-02-05",
+      "fecha_inicio": "2024-03-01",
+      "contratista": {"nombre": "Juan Pérez", "documento": "1010101010"},
+      "supervisor": {"nombre": "María Supervisor", "documento": "2020202020", "rol": "Supervisor"}
+    },
+    "suspension_previa": {
+      "fecha_acta": "2024-04-09",
+      "fecha_inicio_suspension": "2024-04-10",
+      "fecha_fin_suspension": "2024-04-30"
+    },
+    "fecha_expedicion_acta": "2024-05-01"
+  }
+}

@@ -1,11 +1,14 @@
 module github.com/udistrital/novedades_mid
 
-go 1.24.3
+go 1.25.0
 
 require (
+	codeberg.org/go-pdf/fpdf v0.12.0
 	github.com/astaxie/beego v1.12.3
+	github.com/shopspring/decimal v1.5.0
 	github.com/smartystreets/goconvey v1.8.1
 	github.com/udistrital/utils_oas v0.1.0
+	golang.org/x/image v0.40.0
 )
 
 require (
@@ -38,7 +41,7 @@ require (
 	golang.org/x/crypto v0.19.0 // indirect
 	golang.org/x/net v0.21.0 // indirect
 	golang.org/x/sys v0.17.0 // indirect
-	golang.org/x/text v0.14.0 // indirect
+	golang.org/x/text v0.37.0 // indirect
 	google.golang.org/genproto v0.0.0-20210114201628-6edceaf6022f // indirect
 	google.golang.org/grpc v1.35.0 // indirect
 	google.golang.org/protobuf v1.26.0 // indirect

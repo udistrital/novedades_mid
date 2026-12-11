@@ -1,0 +1,27 @@
+{
+  "tipo_acta": "terminacion_liquidacion",
+  "datos": {
+    "contrato": {
+      "numero_contrato": "1234",
+      "vigencia": 2024,
+      "objeto_contrato": "Prestar servicios profesionales de apoyo administrativo",
+      "valor_contrato": "10000000",
+      "plazo": "tres (3) meses",
+      "fecha_suscripcion": "2024-02-05",
+      "fecha_inicio": "2024-03-01",
+      "contratista": {"nombre": "Juan Pérez", "documento": "1010101010"},
+      "supervisor": {"nombre": "María Supervisor", "documento": "2020202020", "rol": "Supervisor"},
+      "ordenador": {"nombre": "Ana Ordenador", "documento": "3030303030", "rol": "Ordenador del Gasto"}
+    },
+    "fecha_terminacion_anticipada": "2024-06-30",
+    "valor_desembolsado": 5000000,
+    "saldo_contratista": 3000000,
+    "fecha_certificacion": "2024-06-28",
+    "numero_oficio_supervisor": "OF-456",
+    "fecha_oficio_supervisor": "2024-06-20",
+    "numero_oficio_ordenador": "OF-789",
+    "fecha_oficio_ordenador": "2024-06-22",
+    "fecha_efectos_legales": "2024-07-01",
+    "fecha_expedicion_acta": "2024-06-30"
+  }
+}
