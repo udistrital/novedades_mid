@@ -1,0 +1,29 @@
+{
+  "tipo_acta": "cesion",
+  "datos": {
+    "contrato": {
+      "numero_contrato": "1234",
+      "vigencia": 2024,
+      "objeto_contrato": "Prestar servicios profesionales de apoyo administrativo",
+      "valor_contrato": "10000000",
+      "plazo": "tres (3) meses",
+      "fecha_suscripcion": "2024-02-05",
+      "fecha_inicio": "2024-03-01",
+      "contratista": {"nombre": "Juan Pérez", "documento": "1010101010"},
+      "supervisor": {"nombre": "María Supervisor", "documento": "2020202020", "rol": "Supervisor"},
+      "ordenador": {"nombre": "Ana Ordenador", "documento": "3030303030", "rol": "Ordenador del Gasto"}
+    },
+    "cesionario": {"nombre": "Pedro", "apellidos": "Díaz López", "documento": "4040404040"},
+    "fecha_cesion": "2024-06-25",
+    "fecha_terminacion_cedente": "2024-06-24",
+    "valor_desembolsado": 5000000,
+    "valor_a_favor": 1000000,
+    "plazo_cedente": "un (1) mes",
+    "dias_pago_cedente": "quince (15) días",
+    "plazo_cesionario": "dos (2) meses",
+    "numero_oficio_supervisor": "OF-456",
+    "fecha_oficio_supervisor": "2024-06-20",
+    "fecha_solicitud": "2024-06-18",
+    "fecha_expedicion_acta": "2024-06-25"
+  }
+}

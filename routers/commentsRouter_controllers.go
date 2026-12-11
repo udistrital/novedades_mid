@@ -7,6 +7,15 @@ import (
 
 func init() {
 
+	beego.GlobalControllerRouter["github.com/udistrital/novedades_mid/controllers:ActasController"] = append(beego.GlobalControllerRouter["github.com/udistrital/novedades_mid/controllers:ActasController"],
+		beego.ControllerComments{
+			Method:           "Generar",
+			Router:           "/generaracta",
+			AllowHTTPMethods: []string{"post"},
+			MethodParams:     param.Make(),
+			Filters:          nil,
+			Params:           nil})
+
 	beego.GlobalControllerRouter["github.com/udistrital/novedades_mid/controllers:CambioEstadoContratoValidoController"] = append(beego.GlobalControllerRouter["github.com/udistrital/novedades_mid/controllers:CambioEstadoContratoValidoController"],
 		beego.ControllerComments{
 			Method:           "ValidarCambioEstado",
