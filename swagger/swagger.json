@@ -15,7 +15,7 @@
     },
     "basePath": "/v1",
     "paths": {
-        "/gestor_documental/": {
+        "/gestor_documental": {
             "post": {
                 "tags": [
                     "gestor_documental"
@@ -67,16 +67,21 @@
                         "description": ":enlace is empty"
                     }
                 }
-            }
-        },
-        "/gestor_documental/{url}": {
+            },
             "put": {
                 "tags": [
                     "gestor_documental"
                 ],
                 "description": "Crear documento en Nuxeo",
-                "operationId": "GestorDocumentalController.PostGestorDocumental",
+                "operationId": "GestorDocumentalController.PutGestorDocumental",
                 "parameters": [
+                     {
+                        "in": "path",
+                        "name": "enlace",
+                        "description": "url",
+                        "required": true,
+                        "type": "string"
+                    },
                     {
                         "in": "body",
                         "name": "body",
@@ -97,7 +102,7 @@
                 }
             }
         },
-        "/novedad/": {
+        "/novedad": {
             "get": {
                 "tags": [
                     "novedad"
@@ -303,6 +308,13 @@
                         "description": "The key for staticblock",
                         "required": true,
                         "type": "string"
+                    },
+                    {
+                        "in": "path",
+                        "name": "vigencia",
+                        "description": "vigencia",
+                        "required": true,
+                        "type": "string"
                     }
                 ],
                 "responses": {
@@ -331,6 +343,7 @@
                         "required": true,
                         "type": "string"
                     },
+
                     {
                         "in": "body",
                         "name": "body",
@@ -339,6 +352,13 @@
                         "schema": {
                             "$ref": "#/definitions/models.Novedades"
                         }
+                    },
+                    {
+                        "in": "path",
+                        "name": "vigencia",
+                        "description": "vigencia",
+                        "required": true,
+                        "type": "string"
                     }
                 ],
                 "responses": {
@@ -354,7 +374,7 @@
                 }
             }
         },
-        "/registro_novedad/": {
+        "/registro_novedad": {
             "post": {
                 "tags": [
                     "registro_novedad"
@@ -382,7 +402,7 @@
                 }
             }
         },
-        "/replica/": {
+        "/replica": {
             "get": {
                 "tags": [
                     "replica"
@@ -558,7 +578,7 @@
                 }
             }
         },
-        "/validarCambioEstado/": {
+        "/validarCambioEstado": {
             "post": {
                 "tags": [
                     "validarCambioEstado"
