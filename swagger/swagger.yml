@@ -11,7 +11,7 @@ info:
     url: http://www.apache.org/licenses/LICENSE-2.0.html
 basePath: /v1
 paths:
-  /gestor_documental/:
+  /gestor_documental:
     post:
       tags:
       - gestor_documental
@@ -46,13 +46,17 @@ paths:
           description: '{}'
         "403":
           description: :enlace is empty
-  /gestor_documental/{url}:
     put:
       tags:
       - gestor_documental
       description: Crear documento en Nuxeo
-      operationId: GestorDocumentalController.PostGestorDocumental
+      operationId: GestorDocumentalController.PutGestorDocumental
       parameters:
+      - in: path
+        name: enlace
+        description: url
+        required: true
+        type: string
       - in: body
         name: body
         description: Crear documento en Nuxeo
@@ -64,7 +68,7 @@ paths:
           description: '{}'
         "403":
           description: body is empty
-  /novedad/:
+  /novedad:
     get:
       tags:
       - novedad
@@ -168,6 +172,11 @@ paths:
         description: The key for staticblock
         required: true
         type: string
+      - in: path
+        name: vigencia
+        description: vigencia
+        required: true
+        type: string
       responses:
         "200":
           description: ""
@@ -192,6 +201,11 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/models.Novedades'
+      - in: path
+        name: vigencia
+        description: vigencia
+        required: true
+        type: string
       responses:
         "200":
           description: ""
@@ -233,7 +247,7 @@ paths:
           description: No fue posible generar el acta
           schema:
             $ref: '#/definitions/models.ErrorActaResponse'
-  /registro_novedad/:
+  /registro_novedad:
     post:
       tags:
       - registro_novedad
@@ -251,7 +265,7 @@ paths:
           description: '{}'
         "403":
           description: body is empty
-  /replica/:
+  /replica:
     get:
       tags:
       - replica
@@ -367,7 +381,7 @@ paths:
           description: '{string} delete success!'
         "403":
           description: id is empty
-  /validarCambioEstado/:
+  /validarCambioEstado:
     post:
       tags:
       - validarCambioEstado
