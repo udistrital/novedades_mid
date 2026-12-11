@@ -19,9 +19,9 @@ func (c *ActasController) URLMapping() {
 }
 
 // Generar construye en memoria el PDF de un acta poscontractual.
-// @Title Generar acta de novedad
-// @Description Genera un PDF en base64 según tipo_acta y datos
-// @Param body body models.GenerarActaRequest true "Tipo y datos completos del acta"
+// @Title GenerarActa
+// @Description Genera un PDF en base64 para suspensión, reinicio, adición y prórroga, cesión o terminación y liquidación. El objeto datos depende de tipo_acta; consulte los ejemplos en examples/actas.
+// @Param body body models.GenerarActaRequest true "Tipo de acta y datos específicos; fechas YYYY-MM-DD y valores monetarios decimales"
 // @Success 200 {object} models.ActaResponse
 // @Failure 400 {object} models.ErrorActaResponse
 // @Failure 422 {object} models.ErrorActaResponse
