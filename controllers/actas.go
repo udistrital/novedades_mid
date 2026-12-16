@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/astaxie/beego"
+	"github.com/astaxie/beego/logs"
 	"github.com/udistrital/novedades_mid/models"
 	"github.com/udistrital/novedades_mid/services"
 )
@@ -18,17 +19,19 @@ func (c *ActasController) URLMapping() {
 	c.Mapping("Generar", c.Generar)
 }
 
-// Generar construye en memoria el PDF de un acta poscontractual.
+// Generar construye en memoria el PDF del acta poscontractual solicitada y lo devuelve en base64.
 // @Title GenerarActa
 // @Description Genera un PDF en base64 para suspensión, reinicio, adición y prórroga, cesión o terminación y liquidación. El objeto datos depende de tipo_acta; consulte los ejemplos en examples/actas.
-// @Param body body models.GenerarActaRequest true "Tipo de acta y datos específicos; fechas YYYY-MM-DD y valores monetarios decimales"
-// @Success 200 {object} models.ActaResponse
-// @Failure 400 {object} models.ErrorActaResponse
-// @Failure 422 {object} models.ErrorActaResponse
-// @Failure 500 {object} models.ErrorActaResponse
+// @Accept json
+// @Param body body models.GenerarActaRequest true "tipo_acta indica el formato; datos contiene los campos específicos del formato. Fechas YYYY-MM-DD y valores monetarios decimales."
+// @Success 200 {object} models.ActaResponse PDF generado en base64 con los metadatos del acta.
+// @Failure 400 JSON inválido; el cuerpo de respuesta sigue la estructura ErrorActaResponse.
+// @Failure 422 Datos del acta inválidos; el cuerpo de respuesta incluye los campos con errores.
+// @Failure 500 Generación cancelada o error interno; el cuerpo de respuesta sigue ErrorActaResponse.
 // @router /generaracta [post]
 func (c *ActasController) Generar() {
 	var request models.GenerarActaRequest
+	logs.Info("Generando acta con datos: %v", string(c.Ctx.Input.RequestBody))
 	if err := json.Unmarshal(c.Ctx.Input.RequestBody, &request); err != nil {
 		c.responderError(http.StatusBadRequest, "JSON inválido", nil)
 		return
