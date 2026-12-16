@@ -11,7 +11,41 @@ info:
     url: http://www.apache.org/licenses/LICENSE-2.0.html
 basePath: /v1
 paths:
-  /gestor_documental:
+  /acta/generaracta:
+    post:
+      tags:
+      - acta
+      description: Genera un PDF en base64 para suspensión, reinicio, adición y prórroga, cesión o terminación y liquidación. El objeto datos depende de tipo_acta; consulte los ejemplos en examples/actas.
+      operationId: ActasController.GenerarActa
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      parameters:
+      - in: body
+        name: body
+        description: tipo_acta indica el formato; datos contiene los campos específicos del formato. Fechas YYYY-MM-DD y valores monetarios decimales.
+        required: true
+        schema:
+          $ref: '#/definitions/models.GenerarActaRequest'
+      responses:
+        "200":
+          description: PDF generado en base64 con los metadatos del acta.
+          schema:
+            $ref: '#/definitions/models.ActaResponse'
+        "400":
+          description: JSON inválido; el cuerpo de respuesta sigue la estructura ErrorActaResponse.
+          schema:
+            $ref: '#/definitions/models.ErrorActaResponse'
+        "422":
+          description: Datos del acta inválidos; el cuerpo de respuesta incluye los campos con errores.
+          schema:
+            $ref: '#/definitions/models.ErrorActaResponse'
+        "500":
+          description: Generación cancelada o error interno; el cuerpo de respuesta sigue ErrorActaResponse.
+          schema:
+            $ref: '#/definitions/models.ErrorActaResponse'
+  /gestor_documental/:
     post:
       tags:
       - gestor_documental
@@ -46,17 +80,13 @@ paths:
           description: '{}'
         "403":
           description: :enlace is empty
+  /gestor_documental/{url}:
     put:
       tags:
       - gestor_documental
       description: Crear documento en Nuxeo
-      operationId: GestorDocumentalController.PutGestorDocumental
+      operationId: GestorDocumentalController.PostGestorDocumental
       parameters:
-      - in: path
-        name: enlace
-        description: url
-        required: true
-        type: string
       - in: body
         name: body
         description: Crear documento en Nuxeo
@@ -68,7 +98,7 @@ paths:
           description: '{}'
         "403":
           description: body is empty
-  /novedad:
+  /novedad/:
     get:
       tags:
       - novedad
@@ -172,11 +202,6 @@ paths:
         description: The key for staticblock
         required: true
         type: string
-      - in: path
-        name: vigencia
-        description: vigencia
-        required: true
-        type: string
       responses:
         "200":
           description: ""
@@ -201,11 +226,6 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/models.Novedades'
-      - in: path
-        name: vigencia
-        description: vigencia
-        required: true
-        type: string
       responses:
         "200":
           description: ""
@@ -213,41 +233,7 @@ paths:
             $ref: '#/definitions/models.Novedades'
         "403":
           description: :id is not int
-  /novedad/generaracta:
-    post:
-      tags:
-      - novedad
-      description: Genera un PDF en base64 para suspensión, reinicio, adición y prórroga, cesión o terminación y liquidación. El objeto datos depende de tipo_acta; consulte los ejemplos en examples/actas.
-      operationId: ActasController.GenerarActa
-      consumes:
-      - application/json
-      produces:
-      - application/json
-      parameters:
-      - in: body
-        name: body
-        description: Tipo de acta y datos específicos; fechas YYYY-MM-DD y valores monetarios decimales
-        required: true
-        schema:
-          $ref: '#/definitions/models.GenerarActaRequest'
-      responses:
-        "200":
-          description: ""
-          schema:
-            $ref: '#/definitions/models.ActaResponse'
-        "400":
-          description: JSON inválido
-          schema:
-            $ref: '#/definitions/models.ErrorActaResponse'
-        "422":
-          description: Datos del acta inválidos
-          schema:
-            $ref: '#/definitions/models.ErrorActaResponse'
-        "500":
-          description: No fue posible generar el acta
-          schema:
-            $ref: '#/definitions/models.ErrorActaResponse'
-  /registro_novedad:
+  /registro_novedad/:
     post:
       tags:
       - registro_novedad
@@ -265,7 +251,7 @@ paths:
           description: '{}'
         "403":
           description: body is empty
-  /replica:
+  /replica/:
     get:
       tags:
       - replica
@@ -381,7 +367,7 @@ paths:
           description: '{string} delete success!'
         "403":
           description: id is empty
-  /validarCambioEstado:
+  /validarCambioEstado/:
     post:
       tags:
       - validarCambioEstado
@@ -405,7 +391,7 @@ definitions:
   '{}':
     title: '{}'
     type: object
-  45982.0xc000596420.false:
+  56756.0xc00047cc90.false:
     title: "false"
     type: object
   map[string]interface{}:
@@ -419,7 +405,6 @@ definitions:
         type: string
       fecha_generacion:
         type: string
-        format: date-time
       numero_contrato:
         type: string
       size_bytes:
@@ -434,60 +419,49 @@ definitions:
         format: int64
   models.ActaResponse:
     title: ActaResponse
+    required:
+    - success
+    - filename
+    - file_base64
+    - metadata
     type: object
     properties:
       file_base64:
-        type: string
         description: Contenido del PDF codificado en base64.
+        type: string
       filename:
+        description: Nombre del archivo PDF generado.
         type: string
       metadata:
         $ref: '#/definitions/models.ActaMetadata'
+        description: Metadatos del formato y del contrato incluidos en el acta.
       success:
+        description: Indica que el PDF se generó correctamente.
         type: boolean
+        example: true
   models.Alert:
     title: Alert
     type: object
     properties:
       Body:
-        $ref: '#/definitions/45982.0xc000596420.false'
+        $ref: '#/definitions/56756.0xc00047cc90.false'
       Code:
         type: string
       Type:
         type: string
-  models.DetalleValidacionActa:
-    title: DetalleValidacionActa
-    type: object
-    properties:
-      campo:
-        type: string
-      mensaje:
-        type: string
-  models.ErrorActaResponse:
-    title: ErrorActaResponse
-    type: object
-    properties:
-      success:
-        type: boolean
-        example: false
-      error:
-        type: string
-      detail:
-        type: array
-        items:
-          $ref: '#/definitions/models.DetalleValidacionActa'
   models.GenerarActaRequest:
     title: GenerarActaRequest
-    type: object
     required:
     - tipo_acta
     - datos
+    type: object
     properties:
       datos:
+        description: Objeto específico para el tipo de acta. Consulte los ejemplos completos en examples/actas.
         type: object
-        description: Objeto específico según tipo_acta. Consulte examples/actas para las cinco solicitudes completas.
       tipo_acta:
         $ref: '#/definitions/models.TipoActa'
+        description: 'Tipo de acta: suspension, reinicio, adicion_prorroga, cesion o terminacion_liquidacion.'
     example:
       tipo_acta: suspension
       datos:
@@ -522,6 +496,27 @@ definitions:
         numero_oficio_ordenador: OF-789
         fecha_oficio_ordenador: '2024-04-08'
         fecha_expedicion_acta: '2024-04-09'
+  models.DetalleValidacionActa:
+    title: DetalleValidacionActa
+    type: object
+    properties:
+      campo:
+        type: string
+      mensaje:
+        type: string
+  models.ErrorActaResponse:
+    title: ErrorActaResponse
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: false
+      error:
+        type: string
+      detail:
+        type: array
+        items:
+          $ref: '#/definitions/models.DetalleValidacionActa'
   models.Novedades:
     title: Novedades
     type: object

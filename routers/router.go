@@ -28,6 +28,10 @@ func init() {
 		beego.NSNamespace("/novedad",
 			beego.NSInclude(
 				&controllers.NovedadesController{},
+			),
+		),
+		beego.NSNamespace("/acta",
+			beego.NSInclude(
 				&controllers.ActasController{},
 			),
 		),

@@ -15,7 +15,59 @@
     },
     "basePath": "/v1",
     "paths": {
-        "/gestor_documental": {
+        "/acta/generaracta": {
+            "post": {
+                "tags": [
+                    "acta"
+                ],
+                "description": "Genera un PDF en base64 para suspensión, reinicio, adición y prórroga, cesión o terminación y liquidación. El objeto datos depende de tipo_acta; consulte los ejemplos en examples/actas.",
+                "operationId": "ActasController.GenerarActa",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "parameters": [
+                    {
+                        "in": "body",
+                        "name": "body",
+                        "description": "tipo_acta indica el formato; datos contiene los campos específicos del formato. Fechas YYYY-MM-DD y valores monetarios decimales.",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/models.GenerarActaRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "PDF generado en base64 con los metadatos del acta.",
+                        "schema": {
+                            "$ref": "#/definitions/models.ActaResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "JSON inválido; el cuerpo de respuesta sigue la estructura ErrorActaResponse.",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorActaResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Datos del acta inválidos; el cuerpo de respuesta incluye los campos con errores.",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorActaResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Generación cancelada o error interno; el cuerpo de respuesta sigue ErrorActaResponse.",
+                        "schema": {
+                            "$ref": "#/definitions/models.ErrorActaResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/gestor_documental/": {
             "post": {
                 "tags": [
                     "gestor_documental"
@@ -67,21 +119,16 @@
                         "description": ":enlace is empty"
                     }
                 }
-            },
+            }
+        },
+        "/gestor_documental/{url}": {
             "put": {
                 "tags": [
                     "gestor_documental"
                 ],
                 "description": "Crear documento en Nuxeo",
-                "operationId": "GestorDocumentalController.PutGestorDocumental",
+                "operationId": "GestorDocumentalController.PostGestorDocumental",
                 "parameters": [
-                     {
-                        "in": "path",
-                        "name": "enlace",
-                        "description": "url",
-                        "required": true,
-                        "type": "string"
-                    },
                     {
                         "in": "body",
                         "name": "body",
@@ -102,7 +149,7 @@
                 }
             }
         },
-        "/novedad": {
+        "/novedad/": {
             "get": {
                 "tags": [
                     "novedad"
@@ -189,58 +236,6 @@
                 }
             }
         },
-        "/novedad/generaracta": {
-            "post": {
-                "tags": [
-                    "novedad"
-                ],
-                "description": "Genera un PDF en base64 para suspensión, reinicio, adición y prórroga, cesión o terminación y liquidación. El objeto datos depende de tipo_acta; consulte los ejemplos en examples/actas.",
-                "operationId": "ActasController.GenerarActa",
-                "parameters": [
-                    {
-                        "in": "body",
-                        "name": "body",
-                        "description": "Tipo de acta y datos específicos; fechas YYYY-MM-DD y valores monetarios decimales",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/models.GenerarActaRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "",
-                        "schema": {
-                            "$ref": "#/definitions/models.ActaResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "JSON inválido",
-                        "schema": {
-                            "$ref": "#/definitions/models.ErrorActaResponse"
-                        }
-                    },
-                    "422": {
-                        "description": "Datos del acta inválidos",
-                        "schema": {
-                            "$ref": "#/definitions/models.ErrorActaResponse"
-                        }
-                    },
-                    "500": {
-                        "description": "No fue posible generar el acta",
-                        "schema": {
-                            "$ref": "#/definitions/models.ErrorActaResponse"
-                        }
-                    }
-                },
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ]
-            }
-        },
         "/novedad/{id}": {
             "delete": {
                 "tags": [
@@ -308,13 +303,6 @@
                         "description": "The key for staticblock",
                         "required": true,
                         "type": "string"
-                    },
-                    {
-                        "in": "path",
-                        "name": "vigencia",
-                        "description": "vigencia",
-                        "required": true,
-                        "type": "string"
                     }
                 ],
                 "responses": {
@@ -343,7 +331,6 @@
                         "required": true,
                         "type": "string"
                     },
-
                     {
                         "in": "body",
                         "name": "body",
@@ -352,13 +339,6 @@
                         "schema": {
                             "$ref": "#/definitions/models.Novedades"
                         }
-                    },
-                    {
-                        "in": "path",
-                        "name": "vigencia",
-                        "description": "vigencia",
-                        "required": true,
-                        "type": "string"
                     }
                 ],
                 "responses": {
@@ -374,7 +354,7 @@
                 }
             }
         },
-        "/registro_novedad": {
+        "/registro_novedad/": {
             "post": {
                 "tags": [
                     "registro_novedad"
@@ -402,7 +382,7 @@
                 }
             }
         },
-        "/replica": {
+        "/replica/": {
             "get": {
                 "tags": [
                     "replica"
@@ -578,7 +558,7 @@
                 }
             }
         },
-        "/validarCambioEstado": {
+        "/validarCambioEstado/": {
             "post": {
                 "tags": [
                     "validarCambioEstado"
@@ -611,7 +591,7 @@
         }
     },
     "definitions": {
-        "45982.0xc000596420.false": {
+        "56756.0xc00047cc90.false": {
             "title": "false",
             "type": "object"
         },
@@ -627,8 +607,7 @@
                     "type": "string"
                 },
                 "fecha_generacion": {
-                    "type": "string",
-                    "format": "date-time"
+                    "type": "string"
                 },
                 "numero_contrato": {
                     "type": "string"
@@ -651,20 +630,30 @@
         },
         "models.ActaResponse": {
             "title": "ActaResponse",
+            "required": [
+                "success",
+                "filename",
+                "file_base64",
+                "metadata"
+            ],
             "type": "object",
             "properties": {
                 "file_base64": {
-                    "type": "string",
-                    "description": "Contenido del PDF codificado en base64."
+                    "description": "Contenido del PDF codificado en base64.",
+                    "type": "string"
                 },
                 "filename": {
+                    "description": "Nombre del archivo PDF generado.",
                     "type": "string"
                 },
                 "metadata": {
-                    "$ref": "#/definitions/models.ActaMetadata"
+                    "$ref": "#/definitions/models.ActaMetadata",
+                    "description": "Metadatos del formato y del contrato incluidos en el acta."
                 },
                 "success": {
-                    "type": "boolean"
+                    "description": "Indica que el PDF se generó correctamente.",
+                    "type": "boolean",
+                    "example": true
                 }
             }
         },
@@ -673,7 +662,7 @@
             "type": "object",
             "properties": {
                 "Body": {
-                    "$ref": "#/definitions/45982.0xc000596420.false"
+                    "$ref": "#/definitions/56756.0xc00047cc90.false"
                 },
                 "Code": {
                     "type": "string"
@@ -685,20 +674,21 @@
         },
         "models.GenerarActaRequest": {
             "title": "GenerarActaRequest",
-            "type": "object",
-            "properties": {
-                "datos": {
-                    "type": "object",
-                    "description": "Objeto específico según tipo_acta. Consulte examples/actas para las cinco solicitudes completas."
-                },
-                "tipo_acta": {
-                    "$ref": "#/definitions/models.TipoActa"
-                }
-            },
             "required": [
                 "tipo_acta",
                 "datos"
             ],
+            "type": "object",
+            "properties": {
+                "datos": {
+                    "description": "Objeto específico para el tipo de acta. Consulte los ejemplos completos en examples/actas.",
+                    "type": "object"
+                },
+                "tipo_acta": {
+                    "$ref": "#/definitions/models.TipoActa",
+                    "description": "Tipo de acta: suspension, reinicio, adicion_prorroga, cesion o terminacion_liquidacion."
+                }
+            },
             "example": {
                 "tipo_acta": "suspension",
                 "datos": {
@@ -740,30 +730,6 @@
                 }
             }
         },
-        "models.Novedades": {
-            "title": "Novedades",
-            "type": "object"
-        },
-        "models.Replica": {
-            "title": "Replica",
-            "type": "object"
-        },
-        "models.TipoActa": {
-            "title": "TipoActa",
-            "type": "string",
-            "enum": [
-                "suspension",
-                "reinicio",
-                "adicion_prorroga",
-                "cesion",
-                "terminacion_liquidacion"
-            ],
-            "example": "suspension"
-        },
-        "{}": {
-            "title": "{}",
-            "type": "object"
-        },
         "models.DetalleValidacionActa": {
             "title": "DetalleValidacionActa",
             "type": "object",
@@ -794,6 +760,30 @@
                     }
                 }
             }
+        },
+        "models.Novedades": {
+            "title": "Novedades",
+            "type": "object"
+        },
+        "models.Replica": {
+            "title": "Replica",
+            "type": "object"
+        },
+        "models.TipoActa": {
+            "title": "TipoActa",
+            "type": "string",
+            "enum": [
+                "suspension",
+                "reinicio",
+                "adicion_prorroga",
+                "cesion",
+                "terminacion_liquidacion"
+            ],
+            "example": "suspension"
+        },
+        "{}": {
+            "title": "{}",
+            "type": "object"
         }
     },
     "tags": [
