@@ -33,7 +33,7 @@ func payloadEndpoint() map[string]interface{} {
 
 func TestEndpointGenerarActa(t *testing.T) {
 	body, _ := json.Marshal(payloadEndpoint())
-	request, _ := http.NewRequest(http.MethodPost, "/v1/novedad/generaracta", bytes.NewReader(body))
+	request, _ := http.NewRequest(http.MethodPost, "/v1/acta/generaracta", bytes.NewReader(body))
 	request.Header.Set("Content-Type", "application/json")
 	recorder := httptest.NewRecorder()
 	beego.BeeApp.Handlers.ServeHTTP(recorder, request)
@@ -53,7 +53,7 @@ func TestEndpointGenerarActa(t *testing.T) {
 }
 
 func TestEndpointRechazaJSONInvalido(t *testing.T) {
-	request, _ := http.NewRequest(http.MethodPost, "/v1/novedad/generaracta", bytes.NewBufferString(`{"tipo_acta":`))
+	request, _ := http.NewRequest(http.MethodPost, "/v1/acta/generaracta", bytes.NewBufferString(`{"tipo_acta":`))
 	recorder := httptest.NewRecorder()
 	beego.BeeApp.Handlers.ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusBadRequest {

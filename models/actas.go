@@ -65,8 +65,8 @@ func (f FechaActa) AddDias(dias int) FechaActa {
 }
 
 type GenerarActaRequest struct {
-	TipoActa TipoActa        `json:"tipo_acta"`
-	Datos    json.RawMessage `json:"datos"`
+	TipoActa TipoActa        `json:"tipo_acta" required:"true" description:"Tipo de acta: suspension, reinicio, adicion_prorroga, cesion o terminacion_liquidacion."`
+	Datos    json.RawMessage `json:"datos" required:"true" description:"Objeto específico para el tipo de acta. Consulte los ejemplos completos en examples/actas."`
 }
 
 type PersonaActa struct {
@@ -255,10 +255,10 @@ type ActaMetadata struct {
 }
 
 type ActaResponse struct {
-	Success    bool         `json:"success"`
-	Filename   string       `json:"filename"`
-	FileBase64 string       `json:"file_base64"`
-	Metadata   ActaMetadata `json:"metadata"`
+	Success    bool         `json:"success" required:"true" description:"Indica que el PDF se generó correctamente." example:"true"`
+	Filename   string       `json:"filename" required:"true" description:"Nombre del archivo PDF generado."`
+	FileBase64 string       `json:"file_base64" required:"true" description:"Contenido del PDF codificado en base64."`
+	Metadata   ActaMetadata `json:"metadata" required:"true" description:"Metadatos del formato y del contrato incluidos en el acta."`
 }
 
 type DetalleValidacionActa struct {
