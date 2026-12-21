@@ -101,6 +101,15 @@ func prepararActa(tipo models.TipoActa, raw json.RawMessage) (interface{}, *mode
 			return nil, nil, nil, errorJSONDatos(err)
 		}
 		value.AplicarValoresPorDefecto()
+		var datosOriginales struct {
+			Contrato struct {
+				TipoContrato *string `json:"tipo_contrato"`
+			} `json:"contrato"`
+		}
+		_ = json.Unmarshal(raw, &datosOriginales)
+		if datosOriginales.Contrato.TipoContrato == nil || strings.TrimSpace(*datosOriginales.Contrato.TipoContrato) == "" {
+			value.Contrato.TipoContrato = "Contrato de Prestación de Servicios Profesionales o Apoyo a la Gestión"
+		}
 		value.NuevoValorTotal = value.Contrato.ValorContrato.Add(value.ValorAdicion)
 		if err := validarAdicionProrroga(&value); err != nil {
 			return nil, nil, nil, err

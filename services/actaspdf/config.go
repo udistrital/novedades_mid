@@ -2,11 +2,33 @@ package actaspdf
 
 type Formato struct {
 	Titulo          string
+	Cabecera        string
 	Codigo          string
 	Version         string
 	FechaAprobacion string
 	Macroproceso    string
 	Proceso         string
+	Diseno          *DisenoPDF
+}
+
+// DisenoPDF permite reproducir un formato oficial sin cambiar las demás actas.
+type DisenoPDF struct {
+	MargenHorizontal float64
+	MargenSuperior   float64
+	MargenInferior   float64
+	Interlineado     float64
+	TituloY          float64
+	TituloTamano     float64
+	TituloPaso       float64
+	CuerpoY          float64
+	PieY             float64
+	PieTamano        float64
+	PiePaso          float64
+	LogoY            float64
+	LogoAncho        float64
+	LogoAlto         float64
+	Fuente           string
+	OcultarFolio     bool
 }
 
 var Formatos = map[string]Formato{
@@ -21,6 +43,13 @@ var Formatos = map[string]Formato{
 	"adicion_prorroga": {
 		Titulo: "MODIFICACIÓN: ADICIÓN Y PRÓRROGA", Codigo: "GC-PR-014", Version: "02",
 		FechaAprobacion: "22/09/2025", Macroproceso: "Gestión de Recursos", Proceso: "Gestión de Contratación",
+		Diseno: &DisenoPDF{
+			MargenHorizontal: 26.46, MargenSuperior: 44.10, MargenInferior: 25.0,
+			Interlineado: 4.13, TituloY: 28.89, TituloTamano: 9, TituloPaso: 3.72,
+			CuerpoY: 44.10, PieY: 254.77, PieTamano: 6, PiePaso: 3.89,
+			LogoY: 0.706, LogoAncho: 26.46, LogoAlto: 26.57,
+			Fuente: "Roboto", OcultarFolio: true,
+		},
 	},
 	"cesion": {
 		Titulo: "ACTA DE CESIÓN", Codigo: "GC-PR-014-FR-052", Version: "02",
@@ -46,6 +75,11 @@ const (
 	TextoClausula17Terminacion  = "Terminación. Serán causales de terminación del contrato el común acuerdo de las partes al respecto, la ocurrencia de cualquier circunstancia de fuerza mayor o caso fortuito que impida la ejecución del contrato, así como el cumplimiento del plazo pactado para su ejecución. Adicionalmente, dará lugar a la terminación anticipada del contrato el incumplimiento de sus obligaciones, por parte de EL CONTRATISTA, debidamente comprobado, que impida continuar con su ejecución"
 	TextoClausula15Cesion       = "El Contratista no puede ceder parcial ni totalmente sus obligaciones o derechos derivados del presente Contrato, sin la autorización previa y por escrito de <b>LA UNIVERSIDAD</b>"
 	TextoClausula16Modificacion = "El contrato solo podrá ser modificado, adicionado y/o prorrogado de mutuo acuerdo entre las partes, mediante OTROSI, el cual hará parte integral del presente contrato"
+	TextoClausula16Prorroga = "El contrato solo podrá ser modificado, adicionado y/ o prorrogado de mutuo acuerdo entre las partes, mediante OTROSI, el cual hará parte integral del presente contrato"
+	TextoConsiderando6Prorroga = "Que la presente adición no supera el {limite_adicion}% del valor inicialmente pactado, por lo que la solicitud se ajusta a lo consagrado en el inciso 2º del artículo 86 de la Resolución de Rectoría 262 de 2015 (Procedimiento para Adición, Prórroga o Modificación del Contrato), resultando procedente suscribir el presente documento."
+	TextoConsiderando9Prorroga = "Que el acto aquí planteado es jurídicamente viable, de acuerdo con lo establecido en las normas civiles y comerciales pertinentes, y, en especial, en el Estatuto de Contratación de la Universidad Distrital Francisco José de Caldas y demás normas reglamentarias pertinentes y vigentes."
+	TextoClausula6Prorroga = "La presente prórroga y adición requiere para su perfeccionamiento y legalización, la suscripción de la misma por las partes, la actualización y aprobación de la garantía única y la expedición del Registro Presupuestal."
+	TextoClausula7Prorroga = "De conformidad con lo establecido en la {circular}, proferida por Colombia Compra Eficiente, y en atención a lo establecido en al {acuerdo} - Estatuto de Contratación de la Universidad Distrital- la presente Adición y Prórroga se deberá publicar en el portal SECOP II, una vez esté suscrita por las partes, y sea devuelta a la Oficina de Contratación para el archivo correspondiente."
 )
 
 var ordinales = []string{
