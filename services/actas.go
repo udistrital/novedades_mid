@@ -101,6 +101,15 @@ func prepararActa(tipo models.TipoActa, raw json.RawMessage) (interface{}, *mode
 			return nil, nil, nil, errorJSONDatos(err)
 		}
 		value.AplicarValoresPorDefecto()
+		var datosOriginales struct {
+			Contrato struct {
+				TipoContrato *string `json:"tipo_contrato"`
+			} `json:"contrato"`
+		}
+		_ = json.Unmarshal(raw, &datosOriginales)
+		if datosOriginales.Contrato.TipoContrato == nil || strings.TrimSpace(*datosOriginales.Contrato.TipoContrato) == "" {
+			value.Contrato.TipoContrato = "Contrato de Prestación de Servicios Profesionales o Apoyo a la Gestión"
+		}
 		value.NuevoValorTotal = value.Contrato.ValorContrato.Add(value.ValorAdicion)
 		if err := validarAdicionProrroga(&value); err != nil {
 			return nil, nil, nil, err
@@ -124,6 +133,10 @@ func prepararActa(tipo models.TipoActa, raw json.RawMessage) (interface{}, *mode
 			return nil, nil, nil, errorJSONDatos(err)
 		}
 		value.AplicarValoresPorDefecto()
+		if value.FechaTerminacionOficio == nil && !value.FechaTerminacionAnticipada.IsZero() {
+			fecha := value.FechaTerminacionAnticipada
+			value.FechaTerminacionOficio = &fecha
+		}
 		if value.SaldoUniversidad == nil {
 			calculated := value.Contrato.ValorContrato.Sub(value.ValorDesembolsado).Sub(value.SaldoContratista)
 			value.SaldoUniversidad = &calculated
@@ -246,6 +259,9 @@ func validarTerminacion(value *models.TerminacionLiquidacionActa) error {
 	validarPersona(&details, "datos.contrato.supervisor", value.Contrato.Supervisor)
 	validarPersona(&details, "datos.contrato.ordenador", value.Contrato.Ordenador)
 	dateRequired(&details, "datos.fecha_terminacion_anticipada", value.FechaTerminacionAnticipada)
+	if value.FechaTerminacionOficio != nil && value.FechaTerminacionOficio.IsZero() {
+		addDetail(&details, "datos.fecha_terminacion_oficio", "debe ser una fecha válida")
+	}
 	dateRequired(&details, "datos.fecha_certificacion", value.FechaCertificacion)
 	dateRequired(&details, "datos.fecha_oficio_supervisor", value.FechaOficioSupervisor)
 	dateRequired(&details, "datos.fecha_oficio_ordenador", value.FechaOficioOrdenador)

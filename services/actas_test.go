@@ -198,6 +198,33 @@ func TestReinicioCalculado(t *testing.T) {
 	}
 }
 
+func TestFechaTerminacionOficio(t *testing.T) {
+	for _, caso := range []struct {
+		nombre string
+		fecha  string
+		espera string
+	}{
+		{"valor por defecto", "", "2024-06-30"},
+		{"fecha distinta", "2024-07-01", "2024-07-01"},
+	} {
+		t.Run(caso.nombre, func(t *testing.T) {
+			datos := datosPorTipo(models.TipoActaTerminacionLiquidacion)
+			if caso.fecha != "" {
+				datos["fecha_terminacion_oficio"] = caso.fecha
+			}
+			solicitud := requestPrueba(t, models.TipoActaTerminacionLiquidacion, datos)
+			payload, _, _, err := prepararActa(solicitud.TipoActa, solicitud.Datos)
+			if err != nil {
+				t.Fatal(err)
+			}
+			fecha := payload.(*models.TerminacionLiquidacionActa).FechaTerminacionOficio
+			if fecha == nil || fecha.Format("2006-01-02") != caso.espera {
+				t.Fatalf("fecha del oficio inesperada: %#v", fecha)
+			}
+		})
+	}
+}
+
 func TestEscapeTextoUsuario(t *testing.T) {
 	escaped := actaspdf.EscapeTextoUsuario("A & B <script>alert(1)</script>")
 	if strings.Contains(escaped, "<script>") || !strings.Contains(escaped, "A & B") {

@@ -2,12 +2,29 @@ package actaspdf
 
 import (
 	"context"
+	_ "embed"
 	"fmt"
+	"strings"
 
+	"github.com/shopspring/decimal"
 	"github.com/udistrital/novedades_mid/models"
 )
 
 type GeneradorCesion struct{}
+
+func monedaCesion(valor decimal.Decimal) string {
+	if valor.Equal(decimal.NewFromInt(1)) {
+		return "01"
+	}
+	return strings.ReplaceAll(Moneda(valor), ".", ",")
+}
+
+func monedaLetrasCesion(valor decimal.Decimal) string {
+	if valor.Equal(decimal.NewFromInt(1)) {
+		return "Un Peso"
+	}
+	return tituloPalabrasSuspension(MonedaLetras(valor))
+}
 
 func (GeneradorCesion) Generar(ctx context.Context, datos interface{}) ([]byte, error) {
 	d, ok := datos.(*models.CesionActa)
@@ -22,86 +39,153 @@ func (GeneradorCesion) Generar(ctx context.Context, datos interface{}) ([]byte, 
 	agregarPersona(c, "cesionario", &d.Cesionario)
 	c["fecha_cesion"] = FechaLetras(d.FechaCesion)
 	c["fecha_terminacion_cedente"] = FechaLetras(d.FechaTerminacionCedente)
-	c["valor_desembolsado"] = Moneda(d.ValorDesembolsado)
-	c["valor_desembolsado_letras"] = MonedaLetras(d.ValorDesembolsado)
-	c["valor_a_favor"] = Moneda(d.ValorAFavor)
-	c["valor_a_favor_letras"] = MonedaLetras(d.ValorAFavor)
-	c["valor_cesionario"] = Moneda(d.ValorCesionario)
-	c["valor_cesionario_letras"] = MonedaLetras(d.ValorCesionario)
-	c["plazo_cedente_letras"] = EscapeTextoUsuario(d.PlazoCedente)
-	c["dias_pago_cedente_letras"] = EscapeTextoUsuario(d.DiasPagoCedente)
+	c["valor"] = monedaCesion(d.Contrato.ValorContrato)
+	c["valor_letras"] = monedaLetrasCesion(d.Contrato.ValorContrato)
+	c["valor_desembolsado"] = monedaCesion(d.ValorDesembolsado)
+	c["valor_desembolsado_letras"] = monedaLetrasCesion(d.ValorDesembolsado)
+	c["valor_a_favor"] = monedaCesion(d.ValorAFavor)
+	c["valor_a_favor_letras"] = monedaLetrasCesion(d.ValorAFavor)
+	c["valor_cesionario"] = monedaCesion(d.ValorCesionario)
+	c["valor_cesionario_letras"] = monedaLetrasCesion(d.ValorCesionario)
+	c["plazo"] = strings.ToUpper(c["plazo"])
+	c["plazo_cedente_letras"] = strings.ToUpper(EscapeTextoUsuario(d.PlazoCedente))
+	c["dias_pago_cedente_letras"] = strings.ToUpper(EscapeTextoUsuario(d.DiasPagoCedente))
 	c["plazo_cesionario"] = EscapeTextoUsuario(d.PlazoCesionario)
-	c["plazo_cesionario_letras"] = EscapeTextoUsuario(d.PlazoCesionario)
 	c["numero_oficio_supervisor"] = EscapeTextoUsuario(d.NumeroOficioSupervisor)
 	c["fecha_oficio_supervisor"] = FechaLetras(d.FechaOficioSupervisor)
 	c["numero_solicitud"] = EscapeTextoUsuario(OVacio(d.NumeroSolicitud))
 	c["fecha_solicitud"] = FechaLetras(d.FechaSolicitud)
 	c["texto_clausula_15"] = TextoClausula15Cesion
+	c["resolucion_rectoria_cesion"] = ResolucionRectoriaCesion
 
-	doc.Titulo("ACTA DE CESIÓN")
-	doc.InfoTabla([][2]string{
-		{"CONTRATO", c["tipo_contrato"]},
-		{"No. CONTRATO", T("{numero_contrato}, suscrito el {fecha_suscripcion}", c)},
-		{"PLAZO", c["plazo"]},
-		{"FECHA DE SUSCRIPCIÓN", c["fecha_suscripcion"]},
-		{"FECHA DE INICIO", c["fecha_inicio"]},
-		{"ORDENADOR DEL GASTO", T("{ordenador_nombre}, identificado(a) con {ordenador_tipo_doc} No. {ordenador_documento} expedida en {ordenador_ciudad}", c)},
-		{"SUPERVISOR", T("{supervisor_nombre}, identificado(a) con {supervisor_tipo_doc} No. {supervisor_documento} expedida en {supervisor_ciudad}", c)},
-		{"CDP", c["cdp_numero"]}, {"CRP", c["rp_numero"]},
-		{"CEDENTE", T("{contratista_nombre}, identificado(a) con {contratista_tipo_doc} No. {contratista_documento} expedida en {contratista_ciudad}", c)},
-		{"CESIONARIO", T("{cesionario_nombre}, identificado(a) con {cesionario_tipo_doc} No. {cesionario_documento} expedida en {cesionario_ciudad}", c)},
+	doc.tablaActaTabular([]filaActaTabular{
+		{"CONTRATO", c["tipo_contrato"], false, false},
+		{"No. CONTRATO", T("{numero_contrato} suscrito el {fecha_suscripcion}", c), false, true},
+		{"PLAZO", c["plazo"], true, false},
+		{"FECHA DE SUSCRIPCIÓN", c["fecha_suscripcion"], false, false},
+		{"FECHA DE INICIO", c["fecha_inicio"], false, false},
+		{"ORDENADOR DEL GASTO", T("{ordenador_nombre}, mayor de edad, identificado(a) con {ordenador_tipo_doc} No. {ordenador_documento} Expedida en {ordenador_ciudad}", c), false, false},
+		{"SUPERVISOR", T("{supervisor_nombre}, mayor de edad, identificado(a) con {supervisor_tipo_doc} No. {supervisor_documento} Expedida en {supervisor_ciudad}", c), false, false},
+		{"CDP", c["cdp_numero"], true, false},
+		{"CRP", c["rp_numero"], true, false},
+		{"CEDENTE", T("{contratista_nombre}, mayor de edad, identificado(a) con {contratista_tipo_doc} No. {contratista_documento} Expedida en {contratista_ciudad}", c), false, false},
+		{"CESIONARIO", T("{cesionario_nombre}, mayor de edad, identificado(a) con {cesionario_tipo_doc} No. {cesionario_documento} Expedida en {cesionario_ciudad}", c), false, false},
 	})
-	doc.Parrafo(T("Entre los suscritos a saber, <b>{ordenador_nombre}</b>, mayor de edad, identificado(a) con {ordenador_tipo_doc} No. {ordenador_documento} de {ordenador_ciudad}, quien actúa en calidad de {ordenador_rol} según {ordenador_resolucion}, debidamente autorizado para contratar según Acuerdo Nro. 03 de 2015 (Estatuto de Contratación de la Universidad Distrital Francisco José de Caldas), {resolucion_rectoria}, y, de otra <b>{contratista_nombre}</b>, mayor de edad, e identificado(a) con {contratista_tipo_doc} No. {contratista_documento} de {contratista_ciudad} quien actúa en calidad de <b>CONTRATISTA CEDENTE</b>, y <b>{cesionario_nombre}</b> con {cesionario_tipo_doc} No. {cesionario_documento}, como <b>CONTRATISTA CESIONARIO</b>, acordamos suscribir la presente \"acta de cesión de contrato\", previas las siguientes consideraciones:", c))
-	considerations := []string{
-		"Que entre la {universidad} y {contratista_nombre}, se suscribió el {tipo_contrato} No. {numero_contrato} de {vigencia}, cuyo objeto es \"{objeto_contrato}\".",
-		"Que la cláusula 3 del {tipo_contrato} No. {numero_contrato} de {vigencia}, establece como valor del contrato \"(...) El valor del presente Contrato corresponde a la suma de {valor_letras} MONEDA CORRIENTE (${valor} M/CTE) incluido IVA, así como todos los impuestos y retenciones legalmente (...)\".",
-		"Que la cláusula 6 del {tipo_contrato} No. {numero_contrato} de {vigencia}, establece como plazo del contrato \"El plazo de ejecución del Contrato es {plazo}, contados a partir del cumplimiento de los requisitos de ejecución\", esto es, según el acta de inicio el {fecha_inicio}.",
-		"Que la cláusula 15 del {tipo_contrato} No. {numero_contrato} de {vigencia}, establece que \"{texto_clausula_15}\".",
-	}
+	const cuerpoX, cuerpoAncho = 26.46, 164.04
+	const considerandoX, considerandoAncho = 33.87, 156.63
+	const viñetaX, viñetaAncho = 37.63, 152.87
+	doc.parrafoActaTabular(T(TextoComparecenciaCesion, c), cuerpoX, cuerpoAncho, doc.lineHeight, 0, false)
+	considerandos := []string{TextoConsiderando1Cesion, TextoConsiderando2Cesion, TextoConsiderando3Cesion, TextoConsiderando4Cesion}
 	if d.SuspensionPrevia != nil {
 		c["fecha_acta_suspension_previa"] = FechaLetras(d.SuspensionPrevia.FechaActa)
 		c["fecha_inicio_suspension"] = FechaLetras(d.SuspensionPrevia.FechaInicioSuspension)
 		c["fecha_fin_suspension"] = FechaLetras(d.SuspensionPrevia.FechaFinSuspension)
-		considerations = append(considerations, "Que, mediante acta con fecha de suscripción del {fecha_acta_suspension_previa}, se suspendió el {tipo_contrato} No. {numero_contrato} de {vigencia} durante el periodo comprendido entre el {fecha_inicio_suspension} y el día {fecha_fin_suspension}.")
+		considerandos = append(considerandos, "Que, mediante acta con fecha de suscripción del {fecha_acta_suspension_previa}, se suspendió el {tipo_contrato} No. {numero_contrato} de {vigencia} durante el periodo comprendido entre el {fecha_inicio_suspension} y el día {fecha_fin_suspension}.")
 	}
 	if d.ReinicioPrevio != nil {
 		c["fecha_acta_reinicio_previo"] = FechaLetras(d.ReinicioPrevio.FechaActa)
-		considerations = append(considerations, "Que, mediante acta con fecha de suscripción del {fecha_acta_reinicio_previo}, se reinició el {tipo_contrato} No. {numero_contrato} de {vigencia}.")
+		considerandos = append(considerandos, "Que, mediante acta con fecha de suscripción del {fecha_acta_reinicio_previo}, se reinició el {tipo_contrato} No. {numero_contrato} de {vigencia}.")
 	}
 	if d.AdicionPrevia != nil {
 		a := d.AdicionPrevia
 		c["fecha_prorroga"] = FechaLetras(a.Fecha)
-		c["valor_adicion"] = Moneda(a.ValorAdicion)
-		c["valor_adicion_letras"] = MonedaLetras(a.ValorAdicion)
+		c["valor_adicion"] = monedaCesion(a.ValorAdicion)
+		c["valor_adicion_letras"] = monedaLetrasCesion(a.ValorAdicion)
 		c["plazo_prorroga_letras"] = PlazoLetras(a.ProrrogaMeses, a.ProrrogaDias)
 		c["fecha_oficio_adicion"] = FechaLetrasPtr(a.FechaOficio)
 		c["numero_solicitud_adicion"] = EscapeTextoUsuario(OVacio(a.NumeroSolicitud))
 		c["fecha_solicitud_adicion"] = FechaLetrasPtr(a.FechaSolicitud)
-		considerations = append(considerations, "Que el día {fecha_prorroga}, se realizó la modificación en adición y prórroga, al {tipo_contrato} No. {numero_contrato} de {vigencia}, en su orden por la suma de {valor_adicion_letras} MONEDA CORRIENTE (${valor_adicion} M/CTE), y prórroga en tiempo por {plazo_prorroga_letras}, en atención a la solicitud recibida por correo electrónico, de fecha {fecha_oficio_adicion}, por medio de la cual, el {ordenador_rol}, solicitó la citada modificación; cuya justificación se encuentra descrita en la solicitud de necesidad No. {numero_solicitud_adicion} del {fecha_solicitud_adicion}, con respaldo del CDP {cdp_numero} de {cdp_vigencia}.")
+		considerandos = append(considerandos, "Que el día {fecha_prorroga}, se realizó la modificación en adición y prórroga, al {tipo_contrato} No. {numero_contrato} de {vigencia}, en su orden por la suma de {valor_adicion_letras} MONEDA CORRIENTE (${valor_adicion} M/CTE), y prórroga en tiempo por {plazo_prorroga_letras}, en atención a la solicitud recibida por correo electrónico, de fecha {fecha_oficio_adicion}, por medio de la cual, el {ordenador_rol}, solicitó la citada modificación; cuya justificación se encuentra descrita en la solicitud de necesidad No. {numero_solicitud_adicion} del {fecha_solicitud_adicion}, con respaldo del CDP {cdp_numero} de {cdp_vigencia}.")
 	}
-	considerations = append(considerations,
-		"Que, mediante escrito de fecha {fecha_solicitud}, el(la) Contratista {contratista_nombre} (cedente), solicita a {supervisor_nombre} quien cumple la función de supervisor, la autorización para realizar la Cesión del {tipo_contrato} a partir del día {fecha_cesion}.",
-		"Que mediante oficio {numero_oficio_supervisor} de fecha {fecha_oficio_supervisor}, el supervisor del {tipo_contrato} No. {numero_contrato} de {vigencia}, le comunicó al señor(a) {ordenador_nombre} en calidad de Ordenador del Gasto del citado contrato, la autorización para ceder el mismo, a partir del día {fecha_cesion} a {cesionario_nombre} quien cumple con las calidades y competencias para desarrollar el objeto del Contrato.",
-		"Que por medio del oficio {numero_oficio_supervisor} de fecha {fecha_oficio_supervisor}, recibido por la Oficina de Contratación, {ordenador_nombre}, como Ordenador del Gasto, solicitó la elaboración del acta de cesión del {tipo_contrato} No. {numero_contrato} de {vigencia} a partir del día {fecha_cesion}, a nombre de {cesionario_nombre} (CESIONARIO), y aportó un estado financiero expedido por la Unidad de Presupuesto, en donde informa lo siguiente:",
-	)
-	if d.NuevoConsiderando != nil {
-		considerations = append(considerations, EscapeTextoUsuario(*d.NuevoConsiderando))
+	considerandos = append(considerandos, TextoConsiderando5Cesion, TextoConsiderando6Cesion, TextoConsiderando7Cesion)
+	if d.NuevoConsiderando != nil && strings.TrimSpace(*d.NuevoConsiderando) != "" {
+		considerandos = append(considerandos, EscapeTextoUsuario(*d.NuevoConsiderando))
 	}
-	doc.Considerandos(considerations, c)
-	doc.ParrafoSangria(T("– Por los servicios prestados por {contratista_nombre} hasta el día {fecha_terminacion_cedente}, se reconoció un valor total de {valor_desembolsado_letras} MONEDA CORRIENTE (${valor_desembolsado} M/CTE), y ejecutó un plazo de {plazo_cedente_letras}.", c))
-	doc.ParrafoSangria(T("– Existe un valor pendiente por cancelar al CEDENTE por {valor_a_favor_letras} MONEDA CORRIENTE (${valor_a_favor} M/CTE), correspondiente al plazo ejecutado de {dias_pago_cedente_letras}.", c))
-	doc.ParrafoSangria(T("– La suma a ceder a {cesionario_nombre} es de {valor_cesionario_letras} MONEDA CORRIENTE (${valor_cesionario} M/CTE), por un plazo de {plazo_cesionario_letras}.", c))
-	doc.Seccion(CierreAcuerdo)
-	clauses := AgregarNuevaClausula([]Clausula{
-		{Encabezado: "EL CEDENTE.", Cuerpo: "{contratista_nombre} cede el {tipo_contrato} No. {numero_contrato}, suscrito el día {fecha_suscripcion}, a nombre de {cesionario_nombre} <b>(CESIONARIO)</b>, en todas las obligaciones, términos y condiciones pactadas en el contrato, con efectos legales a partir del día {fecha_cesion}."},
-		{Cuerpo: "El valor a ceder del contrato corresponde a la suma de {valor_cesionario_letras} MONEDA CORRIENTE (${valor_cesionario} M/CTE)."},
-		{Encabezado: "EL CESIONARIO", Cuerpo: "acepta todos los derechos y obligaciones que se desprenden del {tipo_contrato} No. {numero_contrato} de {vigencia} a partir de la fecha {fecha_cesion} por un plazo de {plazo_cesionario}."},
-		{Encabezado: "GARANTÍA.", Cuerpo: "<b>EL CESIONARIO</b> se compromete a modificar la Póliza de Cumplimiento con sus amparos, expedida en virtud del {tipo_contrato} No. {numero_contrato} de {vigencia} o a expedir una nueva de conformidad con la suscripción del presente documento."},
-		{Encabezado: "PUBLICACIÓN.", Cuerpo: "En virtud de lo dispuesto en el Estatuto de Contratación – {acuerdo} y las normas vigentes, se procederá a la publicación del presente documento de cesión en el SECOP II que administra la Agencia Nacional de Contratación Pública – Colombia Compra Eficiente."},
-	}, d.NuevaClausula)
-	doc.Clausulas(clauses, c, 0)
-	doc.Parrafo(T("En constancia de lo consignado, se firma en "+CiudadFirmaDefecto+", el día {fecha_expedicion_acta}.", c))
-	doc.Firmas([][2]string{{c["ordenador_nombre"], "Ordenador del Gasto"}, {c["supervisor_nombre"], "Supervisor"}, {c["contratista_nombre"], "Cedente"}, {c["cesionario_nombre"], "Cesionario"}})
-	doc.AgregarRevision(&d.ActaBase, c)
+	for i, texto := range considerandos {
+		if i == 4 {
+			doc.pdf.AddPage()
+			doc.pdf.SetY(doc.formato.Diseno.MargenSuperior)
+		}
+		doc.parrafoActaTabular(T(texto, c), considerandoX, considerandoAncho, doc.lineHeight, i+1, false)
+	}
+	for _, texto := range []string{TextoFinanciero1Cesion, TextoFinanciero2Cesion, TextoFinanciero3Cesion} {
+		doc.parrafoActaTabular(T(texto, c), viñetaX, viñetaAncho, doc.lineHeight, 0, true)
+	}
+	doc.parrafoActaTabular("Por lo anterior las partes acuerdan las siguientes <b>CLÁUSULAS:</b>", cuerpoX, cuerpoAncho, doc.lineHeight, 0, false)
+	for _, texto := range []string{TextoClausula1Cesion, TextoClausula2Cesion, TextoClausula3Cesion, TextoClausula4Cesion, TextoClausula5Cesion} {
+		doc.parrafoActaTabular(T(texto, c), cuerpoX, cuerpoAncho, doc.lineHeight, 0, false)
+	}
+	if d.NuevaClausula != nil && strings.TrimSpace(*d.NuevaClausula) != "" {
+		doc.parrafoActaTabular("<b>CLAUSULA SEXTA:</b> "+EscapeTextoUsuario(*d.NuevaClausula), cuerpoX, cuerpoAncho, doc.lineHeight, 0, false)
+	}
+	doc.pdf.AddPage()
+	doc.pdf.SetY(42.93)
+	doc.parrafoActaTabular(T("En constancia de lo consignado en el presente documento, se firma en "+CiudadFirmaDefecto+", el día {fecha_expedicion_acta}.", c), cuerpoX, cuerpoAncho, 0, 0, false)
+	doc.firmasCesion(c["ordenador_nombre"], c["supervisor_nombre"], c["contratista_nombre"], c["cesionario_nombre"])
+	doc.revisionCesion(c["elaboro"], c["jefe_juridica_nombre"])
 	return doc.Bytes()
+}
+
+//go:embed assets/cesion_sigud.png
+var logoSIGUDCesion []byte
+
+func (d *Documento) firmasCesion(ordenador, supervisor, cedente, cesionario string) {
+	p := d.pdf
+	firmar := func(x, y float64, nombre, rol string) {
+		p.SetFont("Roboto", "", 8)
+		p.Text(x, y, "______________________________________")
+		p.Text(x, y+4.70, nombre)
+		p.Text(x, y+9.40, rol)
+	}
+	firmar(28.22, 62.54, ordenador, "Ordenador del Gasto")
+	firmar(126.29, 62.54, supervisor, "Supervisor")
+	firmar(28.22, 87.94, cedente, "Cedente")
+	firmar(126.29, 87.94, cesionario, "Cesionario")
+}
+
+func (d *Documento) revisionCesion(elaboro, aprobo string) {
+	p := d.pdf
+	x, y := 26.46, 99.05
+	anchos := []float64{26.11, 49.04, 49.04, 56.09}
+	p.SetFont("Roboto", "", 8)
+	lineasElaboro := p.SplitText(strings.TrimSpace(elaboro), anchos[1]-2)
+	altoElaboro := 5.07
+	if len(lineasElaboro) > 1 {
+		altoElaboro += float64(len(lineasElaboro)-1) * 3.31
+	}
+	lineasAprobacion := p.SplitText(strings.TrimSpace(aprobo), anchos[1]-2)
+	altoAprobacion := 5.07
+	if len(lineasAprobacion) > 1 {
+		altoAprobacion += float64(len(lineasAprobacion)-1) * 3.31
+	}
+	alto := 5.07 + altoElaboro + altoAprobacion
+	p.SetDrawColor(0, 0, 0)
+	p.SetLineWidth(0.35)
+	p.Rect(x, y, 180.28, alto, "D")
+	separador := x
+	for i := 0; i < 3; i++ {
+		separador += anchos[i]
+		p.Line(separador, y, separador, y+alto)
+	}
+	p.Line(x, y+5.07, x+180.28, y+5.07)
+	p.Line(x, y+5.07+altoElaboro, x+180.28, y+5.07+altoElaboro)
+	izquierdas := []float64{x + 1.76, x + anchos[0] + 1.76, x + anchos[0] + anchos[1] + 1.76, x + anchos[0] + anchos[1] + anchos[2] + 1.76}
+	p.SetFont("Roboto", "B", 8)
+	for i, cabecera := range []string{"Nombre", "Cargo", "Firma"} {
+		p.Text(izquierdas[i+1], y+3.50, cabecera)
+	}
+	filas := [][]string{{"Proyectó", elaboro, "Abogado Oficina de Contratación"}, {"Aprobó", aprobo, "Jefe Oficina de Contratación"}}
+	for i, fila := range filas {
+		baseY := y + 8.57
+		if i > 0 {
+			baseY += altoElaboro
+		}
+		p.SetFont("Roboto", "B", 8)
+		p.Text(izquierdas[0], baseY, fila[0])
+		p.SetFont("Roboto", "", 8)
+		for j, linea := range p.SplitText(strings.TrimSpace(fila[1]), anchos[1]-2) {
+			p.Text(izquierdas[1], baseY+float64(j)*3.31, linea)
+		}
+		p.Text(izquierdas[2], baseY, fila[2])
+	}
 }

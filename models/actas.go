@@ -232,6 +232,7 @@ type CesionActa struct {
 type TerminacionLiquidacionActa struct {
 	ActaBase
 	FechaTerminacionAnticipada FechaActa        `json:"fecha_terminacion_anticipada"`
+	FechaTerminacionOficio     *FechaActa       `json:"fecha_terminacion_oficio,omitempty"`
 	ValorDesembolsado          decimal.Decimal  `json:"valor_desembolsado"`
 	SaldoContratista           decimal.Decimal  `json:"saldo_contratista"`
 	SaldoUniversidad           *decimal.Decimal `json:"saldo_universidad,omitempty"`

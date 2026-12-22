@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"html"
 	"image"
+	"image/color"
 	"image/png"
 	"regexp"
 	"strings"
@@ -23,9 +24,26 @@ import (
 //go:embed assets/logo.png
 var logoPNG []byte
 
+//go:embed assets/fonts/Roboto-Regular.ttf
+var robotoRegular []byte
+
+//go:embed assets/fonts/Roboto-Medium.ttf
+var robotoMedium []byte
+
+//go:embed assets/fonts/Roboto-Italic.ttf
+var robotoItalic []byte
+
+//go:embed assets/prorroga_logo_mascara.png
+var logoProrrogaMascara []byte
+
+//go:embed assets/prorroga_logo_rgb.png
+var logoProrrogaRGB []byte
+
 var (
 	logoImpresionBytes []byte
 	logoImpresionOnce  sync.Once
+	logoProrrogaBytes  []byte
+	logoProrrogaOnce   sync.Once
 )
 
 const (
@@ -43,6 +61,7 @@ type Documento struct {
 	fontSize    float64
 	lineHeight  float64
 	piedepagina []string
+	cabecera    string
 }
 
 func NuevoDocumento(ctx context.Context, formato Formato, tamanoLetra int, pie []string) (*Documento, error) {
@@ -50,12 +69,20 @@ func NuevoDocumento(ctx context.Context, formato Formato, tamanoLetra int, pie [
 		return nil, fmt.Errorf("tamaño de letra fuera de rango")
 	}
 	pdf := fpdf.New("P", "mm", "Letter", "")
-	pdf.AddUTF8FontFromBytes("Go", "", goregular.TTF)
-	pdf.AddUTF8FontFromBytes("Go", "B", gobold.TTF)
-	pdf.AddUTF8FontFromBytes("Go", "I", goitalic.TTF)
-	pdf.AddUTF8FontFromBytes("Go", "BI", gobolditalic.TTF)
-	pdf.SetMargins(leftMargin, 43, rightMargin)
-	pdf.SetAutoPageBreak(true, 20+float64(len(pie))*3.2)
+	if formato.Diseno != nil {
+		pdf.AddUTF8FontFromBytes("Roboto", "", robotoRegular)
+		pdf.AddUTF8FontFromBytes("Roboto", "B", robotoMedium)
+		pdf.AddUTF8FontFromBytes("Roboto", "I", robotoItalic)
+		pdf.SetMargins(formato.Diseno.MargenHorizontal, formato.Diseno.MargenSuperior, formato.Diseno.MargenDerecho)
+		pdf.SetAutoPageBreak(true, formato.Diseno.MargenInferior)
+	} else {
+		pdf.AddUTF8FontFromBytes("Go", "", goregular.TTF)
+		pdf.AddUTF8FontFromBytes("Go", "B", gobold.TTF)
+		pdf.AddUTF8FontFromBytes("Go", "I", goitalic.TTF)
+		pdf.AddUTF8FontFromBytes("Go", "BI", gobolditalic.TTF)
+		pdf.SetMargins(leftMargin, 43, rightMargin)
+		pdf.SetAutoPageBreak(true, 20+float64(len(pie))*3.2)
+	}
 	pdf.SetTitle(formato.Titulo, true)
 	pdf.SetAuthor(Universidad, true)
 	pdf.SetSubject(formato.Codigo, true)
@@ -64,10 +91,21 @@ func NuevoDocumento(ctx context.Context, formato Formato, tamanoLetra int, pie [
 		ctx: ctx, pdf: pdf, formato: formato, fontSize: float64(tamanoLetra),
 		lineHeight: float64(tamanoLetra) * 0.46, piedepagina: pie,
 	}
+	if formato.Diseno != nil {
+		doc.lineHeight = formato.Diseno.Interlineado
+		doc.cabecera = formato.Titulo
+		if formato.Cabecera != "" {
+			doc.cabecera = formato.Cabecera
+		}
+	}
 	pdf.SetHeaderFunc(doc.dibujarCabecera)
 	pdf.SetFooterFunc(doc.dibujarPie)
 	pdf.AddPage()
-	pdf.SetFont("Go", "", doc.fontSize)
+	if formato.Diseno != nil {
+		pdf.SetFont(formato.Diseno.Fuente, "", doc.fontSize)
+	} else {
+		pdf.SetFont("Go", "", doc.fontSize)
+	}
 	if err := pdf.Error(); err != nil {
 		return nil, err
 	}
@@ -85,6 +123,22 @@ func (d *Documento) comprobarContexto() error {
 
 func (d *Documento) dibujarCabecera() {
 	p := d.pdf
+	if diseno := d.formato.Diseno; diseno != nil {
+		if diseno.CabeceraTabla != nil {
+			d.dibujarCabeceraTabla()
+			return
+		}
+		if diseno.LogoAncho > 0 {
+			options := fpdf.ImageOptions{ImageType: "PNG", ReadDpi: false}
+			p.RegisterImageOptionsReader("logo-prorroga", options, bytes.NewReader(logoProrroga()))
+			p.ImageOptions("logo-prorroga", (pageWidth-diseno.LogoAncho)/2, diseno.LogoY, diseno.LogoAncho, diseno.LogoAlto, false, options, 0, "")
+		}
+		p.SetFont(diseno.Fuente, "B", diseno.TituloTamano)
+		p.SetXY(diseno.MargenHorizontal, diseno.TituloY)
+		p.MultiCell(pageWidth-2*diseno.MargenHorizontal, diseno.TituloPaso, d.cabecera, "", "C", false)
+		p.SetY(diseno.CuerpoY)
+		return
+	}
 	p.SetDrawColor(0, 0, 0)
 	p.SetLineWidth(0.15)
 	x, y := leftMargin, 7.5
@@ -120,6 +174,21 @@ func (d *Documento) headerCell(x, y, width, height float64, text, align string) 
 
 func (d *Documento) dibujarPie() {
 	p := d.pdf
+	if diseno := d.formato.Diseno; diseno != nil {
+		if diseno.SinPie {
+			return
+		}
+		p.SetY(diseno.PieY)
+		p.SetFont(diseno.Fuente, "", diseno.PieTamano)
+		for _, line := range d.piedepagina {
+			p.CellFormat(0, diseno.PiePaso, line, "", 1, "C", false, 0, "")
+		}
+		if !diseno.OcultarFolio {
+			p.SetY(-8)
+			p.CellFormat(0, 4, fmt.Sprintf("Página %d", p.PageNo()), "", 0, "R", false, 0, "")
+		}
+		return
+	}
 	p.SetY(-12 - float64(len(d.piedepagina))*3.2)
 	p.SetFont("Go", "", 6.5)
 	for _, line := range d.piedepagina {
@@ -283,6 +352,34 @@ func logoImpresion() []byte {
 		}
 	})
 	return logoImpresionBytes
+}
+
+func logoProrroga() []byte {
+	logoProrrogaOnce.Do(func() {
+		mascara, err := png.Decode(bytes.NewReader(logoProrrogaMascara))
+		if err != nil {
+			return
+		}
+		origen, err := png.Decode(bytes.NewReader(logoProrrogaRGB))
+		if err != nil {
+			return
+		}
+		bounds := mascara.Bounds()
+		logo := image.NewNRGBA(bounds)
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				luminancia, _, _, _ := mascara.At(x, y).RGBA()
+				colorOrigen, _, _, _ := origen.At(x, y).RGBA()
+				alpha := uint8((luminancia >> 8) * (255 - (colorOrigen >> 8)) / 255)
+				logo.SetNRGBA(x, y, color.NRGBA{A: alpha})
+			}
+		}
+		var output bytes.Buffer
+		if err := png.Encode(&output, logo); err == nil {
+			logoProrrogaBytes = output.Bytes()
+		}
+	})
+	return logoProrrogaBytes
 }
 
 var htmlTags = regexp.MustCompile(`(?i)<[^>]+>`)
