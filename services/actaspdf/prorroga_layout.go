@@ -32,10 +32,10 @@ func (d *Documento) parrafoReferencia(texto string, numero int, espacio float64)
 	p := d.pdf
 	formato := d.formato.Diseno
 	x := formato.MargenHorizontal
-	if numero > 0 {
-		x += 3.88
+	if numero != 0 {
+		x += formato.SangriaConsiderando
 	}
-	ancho := pageWidth - formato.MargenHorizontal - x
+	ancho := pageWidth - formato.MargenDerecho - x
 	p.SetCellMargin(0)
 	palabras := make([]palabraEstilizada, 0)
 	estilo := ""
@@ -89,7 +89,7 @@ func (d *Documento) parrafoReferencia(texto string, numero int, espacio float64)
 		y := p.GetY()
 		if numero > 0 && indice == 0 {
 			p.SetFont(formato.Fuente, "", d.fontSize)
-			p.Text(formato.MargenHorizontal, y+3.35, fmt.Sprintf("%d.", numero))
+			p.Text(formato.MargenHorizontal, y+formato.BaseTexto, fmt.Sprintf("%d.", numero))
 		}
 		anchoTexto := 0.0
 		for _, palabra := range linea {
@@ -102,7 +102,7 @@ func (d *Documento) parrafoReferencia(texto string, numero int, espacio float64)
 		posicion := x
 		for _, palabra := range linea {
 			p.SetFont(formato.Fuente, palabra.estilo, d.fontSize)
-			p.Text(posicion, y+3.35, palabra.texto)
+			p.Text(posicion, y+formato.BaseTexto, palabra.texto)
 			posicion += palabra.ancho + separacion
 		}
 		p.SetY(y + formato.Interlineado)

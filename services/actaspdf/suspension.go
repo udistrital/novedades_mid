@@ -3,20 +3,31 @@ package actaspdf
 import (
 	"context"
 	"fmt"
+	"strings"
+	"unicode"
 
 	"github.com/udistrital/novedades_mid/models"
 )
 
 type GeneradorSuspension struct{}
 
+func tituloPalabrasSuspension(valor string) string {
+	palabras := strings.Fields(strings.ToLower(valor))
+	for i, palabra := range palabras {
+		runas := []rune(palabra)
+		runas[0] = unicode.ToUpper(runas[0])
+		palabras[i] = string(runas)
+	}
+	return strings.ReplaceAll(strings.Join(palabras, " "), " Y Uno Pesos", " Y Un Pesos")
+}
+
 func (GeneradorSuspension) Generar(ctx context.Context, datos interface{}) ([]byte, error) {
 	d, ok := datos.(*models.SuspensionActa)
 	if !ok {
 		return nil, fmt.Errorf("payload de suspensión inválido")
 	}
-	doc, err := DocumentoPara(ctx, models.TipoActaSuspension, &d.ActaBase, nil)
-	if err != nil {
-		return nil, err
+	if d.TamanoLetra == nil {
+		return nil, fmt.Errorf("tamaño de letra no configurado")
 	}
 	c := ContextoComun(&d.ActaBase)
 	c["fecha_inicio_suspension"] = FechaLetras(d.FechaInicioSuspension)
@@ -30,45 +41,61 @@ func (GeneradorSuspension) Generar(ctx context.Context, datos interface{}) ([]by
 	c["fecha_oficio_ordenador"] = FechaLetras(d.FechaOficioOrdenador)
 	c["ciudad_firma"] = EscapeTextoUsuario(OVacio(d.CiudadFirma))
 	c["texto_clausula_19"] = TextoClausula19Suspension
-
-	doc.Titulo("ACTA DE SUSPENSIÓN")
-	doc.InfoTabla([][2]string{
-		{"CONTRATO", T("{tipo_contrato}", c)},
-		{"No. CONTRATO", T("{numero_contrato}, suscrito el {fecha_suscripcion}", c)},
-		{"CONTRATANTE", Universidad},
-		{"CONTRATISTA", T("{contratista_nombre}, mayor de edad, identificado(a) con {contratista_tipo_doc} No. {contratista_documento} expedida en {contratista_ciudad}", c)},
-		{"OBJETO", T("{objeto_contrato}", c)},
-		{"VALOR", T("{valor_letras} MONEDA CORRIENTE (${valor} M/CTE)", c)},
-		{"CDP", T("{cdp_numero}", c)},
-		{"CRP", T("{rp_numero}", c)},
-		{"FECHA DE INICIO", T("{fecha_inicio}", c)},
-		{"PERIODO SUSPENSIÓN", T("Del día {fecha_inicio_suspension} al {fecha_fin_suspension}", c)},
-		{"FECHA DE REINICIO", T("{fecha_reinicio}", c)},
+	c["valor"] = strings.ReplaceAll(c["valor"], ".", ",")
+	c["valor_letras"] = tituloPalabrasSuspension(c["valor_letras"])
+	formato := Formatos[string(models.TipoActaSuspension)]
+	doc, err := NuevoDocumento(ctx, formato, *d.TamanoLetra, nil)
+	if err != nil {
+		return nil, err
+	}
+	doc.tablaSuspension([]filaSuspension{
+		{"CONTRATO", c["tipo_contrato"], false},
+		{"No. CONTRATO", T("{numero_contrato} suscrito el {fecha_suscripcion}", c), false},
+		{"CONTRATANTE", ContratanteTablaSuspension, false},
+		{"CONTRATISTA", T("{contratista_nombre}, mayor de edad, identificado(a) con {contratista_tipo_doc} No. {contratista_documento} Expedida en {contratista_ciudad}", c), false},
+		{"OBJETO", c["objeto_contrato"], false},
+		{"VALOR", T("{valor_letras} MONEDA CORRIENTE (${valor} M/CTE)", c), false},
+		{"CDP", c["cdp_numero"], true},
+		{"CRP", c["rp_numero"], true},
+		{"FECHA DE INICIO", c["fecha_inicio"], false},
+		{"PERIODO SUSPENSIÓN", T("Del día {fecha_inicio_suspension} al {fecha_fin_suspension}", c), false},
+		{"FECHA DE REINICIO", c["fecha_reinicio"], false},
 	})
-	doc.Parrafo(T("Entre los suscritos, de una parte, <b>{ordenador_nombre}</b>, identificado(a) con {ordenador_tipo_doc} No. {ordenador_documento} de {ordenador_ciudad} quien actúa en calidad de {ordenador_rol} y ordenador del gasto, de otra, <b>{contratista_nombre}</b>, mayor de edad, identificado(a) con {contratista_tipo_doc} No. {contratista_documento} de {contratista_ciudad}, en su calidad de contratista, hemos acordado <b>SUSPENDER</b> el {tipo_contrato} No. {numero_contrato} del año {vigencia} durante el período comprendido entre el día {fecha_inicio_suspension} y el día {fecha_fin_suspension}, previas las siguientes consideraciones:", c))
-
-	doc.Considerandos([]string{
-		"Que entre la {universidad} y {contratista_nombre}, se suscribió el {tipo_contrato} No. {numero_contrato} del año {vigencia}, cuyo objeto es \"{objeto_contrato}\".",
+	doc.parrafoReferencia(T("Entre los suscritos, de una parte, {ordenador_nombre}, identificado(a) con {ordenador_tipo_doc} No. {ordenador_documento} de {ordenador_ciudad} quien actúa en calidad de {ordenador_rol} y ordenador del gasto, de otra, {contratista_nombre} mayor de edad, identificado(a) con {contratista_tipo_doc} No. {contratista_documento} de {contratista_ciudad}, en su calidad de contratista, hemos acordado SUSPENDER el Contrato {tipo_contrato} No. {numero_contrato} del año {vigencia} durante el período comprendido entre el día {fecha_inicio_suspension} y el día {fecha_fin_suspension}, previas las siguientes consideraciones:", c), 0, doc.lineHeight)
+	considerandosIniciales := []string{
+		"Que entre la {universidad} y {contratista_nombre}, se suscribió el Contrato {tipo_contrato} No. {numero_contrato} del año {vigencia}, cuyo objeto es “{objeto_contrato}.”",
 		"Que el plazo de ejecución del contrato se estableció por {plazo} contados a partir de la suscripción de la correspondiente Acta de inicio, lo cual tuvo lugar el día {fecha_inicio}.",
-		"Que la cláusula 19 - Suspensión del {tipo_contrato} No. {numero_contrato} del año {vigencia}, establece que <i>\"{texto_clausula_19}\"</i>.",
-		"Que, mediante escrito de fecha {fecha_solicitud}, el Contratista {contratista_nombre}, solicita a {supervisor_nombre}, quien cumple la función de supervisor, la autorización para realizar la Suspensión del {tipo_contrato} No. {numero_contrato} de {vigencia} durante el período comprendido entre el día {fecha_inicio_suspension} y el día {fecha_fin_suspension}.<br/><br/><b>MOTIVO DE LA SUSPENSIÓN:</b> {motivo}",
-		"Que mediante oficio No. {numero_oficio_supervisor} de fecha {fecha_oficio_supervisor}, el supervisor del {tipo_contrato} No. {numero_contrato} del año {vigencia}, le comunicó a {ordenador_nombre} en calidad de Ordenador del Gasto la autorización para suspender el mismo durante el período comprendido entre el día {fecha_inicio_suspension} y el día {fecha_fin_suspension}.",
-		"Que por medio del oficio No. {numero_oficio_ordenador} de fecha {fecha_oficio_ordenador}, recibido por la Oficina de Contratación, {ordenador_nombre}, como Ordenador del Gasto, solicitó la elaboración del acta de suspensión del {tipo_contrato} No. {numero_contrato} del año {vigencia}.",
-	}, c)
-
-	doc.Seccion(CierreAcuerdo)
-	clauses := AgregarNuevaClausula([]Clausula{
-		{Encabezado: "SUSPENDER", Cuerpo: "el {tipo_contrato} No. {numero_contrato} del año {vigencia}, durante el periodo comprendido entre el día {fecha_inicio_suspension} y el día {fecha_fin_suspension}."},
-		{Encabezado: "GARANTÍAS Y MECANISMO DE COBERTURA DE RIESGO -", Cuerpo: "EL CONTRATISTA una vez se reinicie el contrato, deberá aportar una póliza de garantías donde se amplía el plazo de ejecución."},
-		{Encabezado: "PUBLICACIÓN. -", Cuerpo: "En virtud de lo dispuesto en el Estatuto de Contratación – {acuerdo} y las normas vigentes, se procederá a la publicación del presente documento en el SECOP II que administra la Agencia Nacional de Contratación Pública – Colombia Compra Eficiente."},
-	}, d.NuevaClausula)
-	doc.Clausulas(clauses, c, 0)
-	doc.Parrafo(T("En constancia de lo consignado en el presente documento, se firma en la ciudad de {ciudad_firma}, el día {fecha_expedicion_acta}.", c))
-	doc.Firmas([][2]string{
-		{c["ordenador_nombre"], "Ordenador del Gasto"},
-		{c["supervisor_nombre"], "Supervisor"},
-		{c["contratista_nombre"], "Contratista"},
-	})
-	doc.AgregarRevision(&d.ActaBase, c)
+		"Que la cláusula 19- Suspensión del Contrato {tipo_contrato} No. {numero_contrato} del año {vigencia}, establece que <i>“{texto_clausula_19}”.</i>",
+		"Que, mediante escrito de fecha {fecha_solicitud}, el Contratista {contratista_nombre}, solicita a {supervisor_nombre}, quien cumple la función de supervisor, la autorización para realizar la Suspensión del Contrato {tipo_contrato} No. {numero_contrato} de {vigencia} durante el período comprendido entre el día {fecha_inicio_suspension} y el día {fecha_fin_suspension}.",
+	}
+	for i, considerando := range considerandosIniciales {
+		doc.parrafoReferencia(T(considerando, c), i+1, doc.lineHeight)
+	}
+	doc.pdf.AddPage()
+	doc.pdf.SetY(formato.Diseno.MargenSuperior)
+	doc.parrafoReferencia("<b>MOTIVO DE LA SUSPENSIÓN:</b>", -1, 0)
+	doc.parrafoReferencia(c["motivo"], -1, doc.lineHeight)
+	considerandosFinales := []string{
+		TextoConsiderando5Suspension,
+		TextoConsiderando6Suspension,
+	}
+	for i, considerando := range considerandosFinales {
+		doc.parrafoReferencia(T(considerando, c), i+5, doc.lineHeight)
+	}
+	doc.parrafoReferencia("Por lo anterior las partes acuerdan las siguientes <b>CLÁUSULAS:</b>", 0, doc.lineHeight)
+	clausulas := []string{
+		"<b>CLÁUSULA PRIMERA: SUSPENDER</b> el Contrato {tipo_contrato} No. {numero_contrato} del año {vigencia}, durante el periodo comprendido entre el día {fecha_inicio_suspension} y el día {fecha_fin_suspension}.",
+		"<b>CLAUSULA SEGUNDA: GARANTÍAS Y MECANISMO DE COBERTURA DE RIESGO -</b> " + TextoClausula2Suspension,
+		"<b>CLÁUSULA TERCERA: PUBLICACIÓN. -</b> " + TextoClausula3Suspension,
+	}
+	for _, clausula := range clausulas {
+		doc.parrafoReferencia(T(clausula, c), 0, doc.lineHeight)
+	}
+	if d.NuevaClausula != nil && strings.TrimSpace(*d.NuevaClausula) != "" {
+		doc.parrafoReferencia("<b>CLÁUSULA CUARTA:</b> "+EscapeTextoUsuario(*d.NuevaClausula), 0, doc.lineHeight)
+	}
+	doc.parrafoReferencia(T("En constancia de lo consignado en el presente documento, se firma en la ciudad de {ciudad_firma}, el día {fecha_expedicion_acta}.", c), 0, 0)
+	doc.firmasSuspension(c["ordenador_nombre"], c["supervisor_nombre"], c["contratista_nombre"])
+	doc.revisionSuspension(c["elaboro"], c["jefe_juridica_nombre"])
 	return doc.Bytes()
 }

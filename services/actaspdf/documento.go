@@ -73,7 +73,7 @@ func NuevoDocumento(ctx context.Context, formato Formato, tamanoLetra int, pie [
 		pdf.AddUTF8FontFromBytes("Roboto", "", robotoRegular)
 		pdf.AddUTF8FontFromBytes("Roboto", "B", robotoMedium)
 		pdf.AddUTF8FontFromBytes("Roboto", "I", robotoItalic)
-		pdf.SetMargins(formato.Diseno.MargenHorizontal, formato.Diseno.MargenSuperior, formato.Diseno.MargenHorizontal)
+		pdf.SetMargins(formato.Diseno.MargenHorizontal, formato.Diseno.MargenSuperior, formato.Diseno.MargenDerecho)
 		pdf.SetAutoPageBreak(true, formato.Diseno.MargenInferior)
 	} else {
 		pdf.AddUTF8FontFromBytes("Go", "", goregular.TTF)
@@ -124,6 +124,10 @@ func (d *Documento) comprobarContexto() error {
 func (d *Documento) dibujarCabecera() {
 	p := d.pdf
 	if diseno := d.formato.Diseno; diseno != nil {
+		if diseno.CabeceraTabla != nil {
+			d.dibujarCabeceraSuspension()
+			return
+		}
 		if diseno.LogoAncho > 0 {
 			options := fpdf.ImageOptions{ImageType: "PNG", ReadDpi: false}
 			p.RegisterImageOptionsReader("logo-prorroga", options, bytes.NewReader(logoProrroga()))
@@ -171,6 +175,9 @@ func (d *Documento) headerCell(x, y, width, height float64, text, align string) 
 func (d *Documento) dibujarPie() {
 	p := d.pdf
 	if diseno := d.formato.Diseno; diseno != nil {
+		if diseno.SinPie {
+			return
+		}
 		p.SetY(diseno.PieY)
 		p.SetFont(diseno.Fuente, "", diseno.PieTamano)
 		for _, line := range d.piedepagina {
