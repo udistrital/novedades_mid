@@ -1,0 +1,239 @@
+--- a/services/actaspdf/config.go
++++ b/services/actaspdf/config.go
+@@ -20,6 +20,7 @@
+ 	MargenInferior      float64
+ 	Interlineado        float64
+ 	SangriaConsiderando float64
++	NumeralX            float64
+ 	BaseTexto           float64
+ 	TituloY             float64
+ 	TituloTamano        float64
+@@ -67,6 +68,19 @@
+ 	"reinicio": {
+ 		Titulo: "ACTA DE REINICIO", Codigo: "GC-PR-014-FR-053", Version: "02",
+ 		FechaAprobacion: "22/09/2025", Macroproceso: "Gestión de Recursos", Proceso: "Gestión de Contratación",
++		Diseno: &DisenoPDF{
++			MargenHorizontal: 26.46, MargenDerecho: 25.40, MargenSuperior: 38.70, MargenInferior: 12,
++			Interlineado: 4.13, SangriaConsiderando: 3.76, NumeralX: 26.58, BaseTexto: 3.35,
++			Fuente: "Roboto", SinPie: true,
++			CabeceraTabla: &CabeceraTablaPDF{
++				X: 14.11, Y: 10.58, Borde: 0.35,
++				Anchos:  [4]float64{20.81, 89.61, 49.04, 27.87},
++				Alturas: [3]float64{5.49, 6.90, 9.55},
++				EscudoX: 17.11, EscudoY: 11.64, EscudoAncho: 15.17, EscudoAlto: 15.23,
++				MarcaX: 175.15, MarcaY: 11.64, MarcaAncho: 22.93, MarcaAlto: 6.13,
++				MarcaImagen: logoSIGUDCesion,
++			},
++		},
+ 	},
+ 	"adicion_prorroga": {
+ 		Titulo: "MODIFICACIÓN: ADICIÓN Y PRÓRROGA", Codigo: "GC-PR-014", Version: "02",
+@@ -132,6 +146,14 @@
+ 	TextoClausula2Suspension      = "EL CONTRATISTA una vez se reinicie el contrato, deberá aportar una póliza de garantías donde se amplía el plazo de ejecución."
+ 	TextoClausula3Suspension      = "En virtud de lo dispuesto en el Estatuto de Contratación – {acuerdo} y las normas vigentes, se procederá a la publicación del presente documento en el SECOP II que administra la Agencia Nacional de Contratación Pública – Colombia Compra Eficiente."
+ 	TextoParagrafo19Garantia      = "PARÁGRAFO. En caso de operar la suspensión del contrato, <b>EL CONTRATISTA</b> se compromete a presentar certificado de modificación de la garantía única, ampliando su vigencia por el término que dure la suspensión"
++	TextoComparecenciaReinicio    = "Entre los suscritos, a saber, {supervisor_nombre} , identificado con {supervisor_tipo_doc} No. {supervisor_documento} de {supervisor_ciudad} , en su calidad de {supervisor_rol} , y {contratista_nombre} , identificado con {contratista_tipo_doc} No. {contratista_documento} de {contratista_ciudad} , en su calidad de contratista, se ha determinado <b>REINICIAR</b> el Contrato de {tipo_contrato} No. {numero_contrato} del año {vigencia}, previas las siguientes consideraciones:"
++	TextoConsiderando1Reinicio    = "Que entre la {universidad} y {contratista_nombre}, se suscribió el CPS No. {numero_contrato} del año {vigencia} , cuyo objeto es “ {objeto_contrato}”."
++	TextoConsiderando2Reinicio    = "Que mediante acta de fecha {fecha_acta_suspension} , se suspendió el Contrato No. {numero_contrato} del año {vigencia} , durante el periodo comprendido entre el día {fecha_inicio_suspension} y el día {fecha_fin_suspension} del año {vigencia}."
++	TextoConsiderando3Reinicio    = "Que de conformidad con el parágrafo de la cláusula 19- Suspensión. del CPS No. {numero_contrato} del año {vigencia}, la cual establece que: “PARÁGRAFO. En caso de operar la suspensión del contrato, <b>EL CONTRATISTA</b> se compromete a presentar certificado de modificación de la garantía única, ampliando su vigencia por el término que dure la suspensión”, se hace necesario que el contratista amplíe las garantías requeridas con la suscripción del contrato por el término de duración de la suspensión."
++	TextoAcuerdoReinicio          = "<b>Por lo anterior las partes acuerdan las siguientes CLÁUSULAS:</b>"
++	TextoClausula1Reinicio        = "<b>CLÁUSULA PRIMERA: REINICIAR.</b> El Contrato No. {numero_contrato} del año {vigencia} suscrito con {contratista_nombre}, a partir del día {fecha_reinicio}."
++	TextoClausula2Reinicio        = "<b>CLÁUSULA SEGUNDA: GARANTÍA. EL CONTRATISTA</b> se compromete a modificar la Póliza de Cumplimiento expedida en virtud del Contrato {tipo_contrato} No. {numero_contrato} del año {vigencia}, de conformidad con la suscripción del presente documento."
++	TextoClausula3Reinicio        = "<b>CLÁUSULA TERCERA: PUBLICACIÓN.</b> En virtud de lo dispuesto en el Estatuto de Contratación – {acuerdo} y en concordancia con la normatividad vigente, por medio de la cual se reglamenta el uso del SECOP II en la Universidad, se procederá a la publicación del presente documento de reinicio en el SECOP II que administra la Agencia Nacional de Contratación Pública – Colombia Compra Eficiente."
+ 	TextoClausula17Terminacion    = "Terminación. Serán causales de terminación del contrato el común acuerdo de las partes al respecto, la ocurrencia de cualquier circunstancia de fuerza mayor o caso fortuito que impida la ejecución del contrato, así como el cumplimiento del plazo pactado para su ejecución. Adicionalmente, dará lugar a la terminación anticipada del contrato el incumplimiento de sus obligaciones, por parte de EL CONTRATISTA, debidamente comprobado, que impida continuar con su ejecución"
+ 	TextoComparecenciaTerminacion = "Entre los suscritos a saber, {ordenador_nombre}, mayor de edad, identificado(a) con {ordenador_tipo_doc} No. {ordenador_documento} de {ordenador_ciudad} quien actúa en calidad de {ordenador_rol} según {ordenador_resolucion} y ordenador del gasto, y por la otra {contratista_nombre}, mayor de edad, e identificado(a) con {contratista_tipo_doc} No. {contratista_documento} de {contratista_ciudad} quíén actúa en calidad de contratista, hemos convenido en <b>TERMINAR ANTICIPADAMENTE Y POR MUTUO ACUERDO</b> y en consecuencia, <b>LIQUIDAR BILATERALMENTE</b> el {tipo_contrato} No. {numero_contrato} del año {vigencia} Suscrito el día {fecha_suscripcion}, previas las siguientes <b>CONSIDERACIONES:</b>"
+ 	TextoConsiderando1Terminacion = "El día {fecha_suscripcion}, LA UNIVERSIDAD y EL CONTRATISTA suscribieron el {tipo_contrato} No. {numero_contrato} de {vigencia}, cuyo objeto es: \"{objeto_contrato}\"."
+--- a/services/actaspdf/acta_tabular.go
++++ b/services/actaspdf/acta_tabular.go
+@@ -80,6 +80,10 @@
+ 
+ // parrafoActaTabular compone líneas justificadas y conserva los estilos por tramo.
+ func (d *Documento) parrafoActaTabular(texto string, x, ancho, espacio float64, numero int, viñeta bool) {
++	d.parrafoActaTabularConUltimaJustificada(texto, x, ancho, espacio, numero, viñeta, false)
++}
++
++func (d *Documento) parrafoActaTabularConUltimaJustificada(texto string, x, ancho, espacio float64, numero int, viñeta, justificarUltima bool) {
+ 	p := d.pdf
+ 	p.SetCellMargin(0)
+ 	palabras := make([]palabraActaTabular, 0)
+@@ -151,7 +155,11 @@
+ 		if indice == 0 {
+ 			p.SetFont("Roboto", "", d.fontSize)
+ 			if numero > 0 {
+-				p.Text(30.10, y+d.formato.Diseno.BaseTexto, fmt.Sprintf("%d.", numero))
++				numeralX := d.formato.Diseno.NumeralX
++				if numeralX == 0 {
++					numeralX = 30.10
++				}
++				p.Text(numeralX, y+d.formato.Diseno.BaseTexto, fmt.Sprintf("%d.", numero))
+ 			} else if viñeta {
+ 				p.Text(34.36, y+d.formato.Diseno.BaseTexto, "•")
+ 			}
+@@ -167,7 +175,7 @@
+ 			}
+ 		}
+ 		separacion := espacioNormal
+-		if indice < len(lineas)-1 && espacios > 0 {
++		if (indice < len(lineas)-1 || justificarUltima) && espacios > 0 {
+ 			separacion = (ancho - anchoTexto) / float64(espacios)
+ 		}
+ 		posicion := x
+--- a/services/actaspdf/reinicio.go
++++ b/services/actaspdf/reinicio.go
+@@ -3,6 +3,7 @@
+ import (
+ 	"context"
+ 	"fmt"
++	"strings"
+ 
+ 	"github.com/udistrital/novedades_mid/models"
+ )
+@@ -23,44 +24,114 @@
+ 	c["fecha_inicio_suspension"] = FechaLetras(d.SuspensionPrevia.FechaInicioSuspension)
+ 	c["fecha_fin_suspension"] = FechaLetras(d.SuspensionPrevia.FechaFinSuspension)
+ 	c["fecha_reinicio"] = FechaLetras(*d.FechaReinicio)
+-	c["texto_paragrafo_19"] = TextoParagrafo19Garantia
+-
++	c["dia_reinicio"] = fmt.Sprint(d.FechaReinicio.Day())
++	c["mes_reinicio"] = meses[int(d.FechaReinicio.Month())-1]
++	c["anio_reinicio"] = fmt.Sprint(d.FechaReinicio.Year())
++	c["valor"] = strings.ReplaceAll(Moneda(d.Contrato.ValorContrato), ".", ",")
++	c["valor_letras"] = tituloPalabrasSuspension(MonedaLetras(d.Contrato.ValorContrato))
+ 	plazo := c["plazo"]
+ 	if d.Contrato.PlazoDias != nil && *d.Contrato.PlazoDias > 0 {
+ 		plazo = fmt.Sprintf("%d Días", *d.Contrato.PlazoDias)
+ 	}
+-	doc.Titulo("ACTA DE REINICIO")
+-	doc.InfoTabla([][2]string{
+-		{"CONTRATO", c["tipo_contrato"]},
+-		{"No. CONTRATO", T("{numero_contrato}, suscrito el {fecha_suscripcion}", c)},
+-		{"CONTRATANTE", Universidad},
+-		{"CONTRATISTA", T("{contratista_nombre}, mayor de edad, identificado(a) con {contratista_tipo_doc} No. {contratista_documento} expedida en {contratista_ciudad}", c)},
+-		{"OBJETO", c["objeto_contrato"]},
+-		{"VALOR", T("{valor_letras} MONEDA CORRIENTE (${valor} M/CTE)", c)},
+-		{"PLAZO", plazo},
+-		{"FECHA DE INICIO", c["fecha_inicio"]},
+-		{"PERIODO SUSPENSIÓN", T("Del día {fecha_inicio_suspension} al {fecha_fin_suspension}", c)},
+-		{"FECHA DE REINICIO", c["fecha_reinicio"]},
++	doc.tablaActaTabular([]filaActaTabular{
++		{"CONTRATO", c["tipo_contrato"], false, false},
++		{"No. CONTRATO", T("{numero_contrato} suscrito el {fecha_suscripcion}", c), false, true},
++		{"CONTRATANTE", ContratanteTablaSuspension, false, false},
++		{"CONTRATISTA", T("{contratista_nombre}, mayor de edad, identificado(a) con {contratista_tipo_doc} No. {contratista_documento} Expedida en {contratista_ciudad}", c), false, false},
++		{"OBJETO", c["objeto_contrato"], false, false},
++		{"VALOR", T("{valor_letras} MONEDA CORRIENTE (${valor} M/CTE)", c), false, false},
++		{"PLAZO", plazo, true, false},
++		{"FECHA DE INICIO", c["fecha_inicio"], false, false},
++		{"PERIODO SUSPENSIÓN", T("Del día {fecha_inicio_suspension} al {fecha_fin_suspension}", c), false, false},
++		{"FECHA DE REINICIO", c["fecha_reinicio"], false, false},
+ 	})
+-	doc.Parrafo(T("Entre los suscritos, a saber, <b>{supervisor_nombre}</b>, identificado con {supervisor_tipo_doc} No. {supervisor_documento} de {supervisor_ciudad}, en su calidad de {supervisor_rol}, y <b>{contratista_nombre}</b>, identificado con {contratista_tipo_doc} No. {contratista_documento} de {contratista_ciudad}, en su calidad de contratista, se ha determinado <b>REINICIAR</b> el {tipo_contrato} No. {numero_contrato} del año {vigencia}, previas las siguientes consideraciones:", c))
+-	doc.Considerandos([]string{
+-		"Que entre la {universidad} y {contratista_nombre}, se suscribió el CPS No. {numero_contrato} del año {vigencia}, cuyo objeto es \"{objeto_contrato}\".",
+-		"Que mediante acta de fecha {fecha_acta_suspension}, se suspendió el Contrato No. {numero_contrato} del año {vigencia}, durante el periodo comprendido entre el día {fecha_inicio_suspension} y el día {fecha_fin_suspension} del año {vigencia}.",
+-		"Que de conformidad con el parágrafo de la cláusula 19 - Suspensión del CPS No. {numero_contrato} del año {vigencia}, la cual establece que: \"{texto_paragrafo_19}\", se hace necesario que el contratista amplíe las garantías requeridas con la suscripción del contrato por el término de duración de la suspensión.",
+-	}, c)
+-	doc.Seccion(CierreAcuerdo)
+-	clauses := AgregarNuevaClausula([]Clausula{
+-		{Encabezado: "REINICIAR.", Cuerpo: "El Contrato No. {numero_contrato} del año {vigencia} suscrito con {contratista_nombre}, a partir del día {fecha_reinicio}."},
+-		{Encabezado: "GARANTÍA.", Cuerpo: "<b>EL CONTRATISTA</b> se compromete a modificar la Póliza de Cumplimiento expedida en virtud del {tipo_contrato} No. {numero_contrato} del año {vigencia}, de conformidad con la suscripción del presente documento."},
+-		{Encabezado: "PUBLICACIÓN.", Cuerpo: "En virtud de lo dispuesto en el Estatuto de Contratación – {acuerdo} y en concordancia con la normatividad vigente, se procederá a la publicación del presente documento de reinicio en el SECOP II que administra la Agencia Nacional de Contratación Pública – Colombia Compra Eficiente."},
+-	}, d.NuevaClausula)
+-	doc.Clausulas(clauses, c, 0)
+-	fecha := d.FechaExpedicionActa
+-	doc.Parrafo(fmt.Sprintf("Para constancia, firman las partes a los %d días del mes %s del año %d.", fecha.Day(), meses[int(fecha.Month())-1], fecha.Year()))
+-	doc.Firmas([][2]string{
+-		{c["supervisor_nombre"], T("C.C. {supervisor_documento} – {supervisor_rol}", c)},
+-		{c["contratista_nombre"], T("C.C. {contratista_documento} – Contratista", c)},
+-	})
+-	doc.Revision(c["elaboro"], "Abogado Oficina de Contratación", c["jefe_juridica_nombre"], "Jefe Oficina de Contratación")
++	const cuerpoX, cuerpoAncho = 26.46, 164.04
++	const considerandoX, considerandoAncho = 30.34, 160.16
++	doc.parrafoActaTabular(T(TextoComparecenciaReinicio, c), cuerpoX, cuerpoAncho, doc.lineHeight, 0, false)
++	for i, texto := range []string{TextoConsiderando1Reinicio, TextoConsiderando2Reinicio, TextoConsiderando3Reinicio} {
++		espacio := 0.0
++		if i == 2 {
++			espacio = doc.lineHeight
++		}
++		doc.parrafoActaTabular(T(texto, c), considerandoX, considerandoAncho, espacio, i+1, false)
++	}
++	doc.parrafoActaTabular(TextoAcuerdoReinicio, cuerpoX, cuerpoAncho, doc.lineHeight, 0, false)
++	for _, texto := range []string{TextoClausula1Reinicio, TextoClausula2Reinicio} {
++		doc.parrafoActaTabular(T(texto, c), cuerpoX, cuerpoAncho, doc.lineHeight, 0, false)
++	}
++	primera, resto, _ := strings.Cut(T(TextoClausula3Reinicio, c), " – ")
++	doc.parrafoActaTabularConUltimaJustificada(primera+" –", cuerpoX, cuerpoAncho, 0, 0, false, true)
++	doc.parrafoActaTabular(resto, cuerpoX, cuerpoAncho, doc.lineHeight, 0, false)
++	if d.NuevaClausula != nil && strings.TrimSpace(*d.NuevaClausula) != "" {
++		doc.parrafoActaTabular("<b>CLÁUSULA CUARTA:</b> "+EscapeTextoUsuario(*d.NuevaClausula), cuerpoX, cuerpoAncho, doc.lineHeight, 0, false)
++	}
++	doc.pdf.AddPage()
++	doc.pdf.SetY(38.70)
++	doc.parrafoActaTabular(T("Para constancia, firman las partes a los {dia_reinicio} días del mes {mes_reinicio} del año {anio_reinicio}.", c), cuerpoX, cuerpoAncho, 0, 0, false)
++	doc.firmasReinicio(c)
++	doc.revisionReinicio(c["elaboro"], c["jefe_juridica_nombre"])
+ 	return doc.Bytes()
+ }
++
++func (d *Documento) firmasReinicio(c Contexto) {
++	p := d.pdf
++	firmar := func(x float64, nombre, documento, rol string) {
++		p.SetFont("Roboto", "", 8)
++		p.Text(x, 66.74, "______________________________________")
++		p.SetFont("Roboto", "B", 8)
++		p.Text(x, 71.44, nombre)
++		p.SetFont("Roboto", "", 8)
++		p.Text(x, 76.38, "CC. "+documento)
++		p.SetFont("Roboto", "B", 8)
++		p.Text(x, 81.08, rol)
++	}
++	firmar(28.22, c["supervisor_nombre"], c["supervisor_documento"], c["supervisor_rol"])
++	firmar(126.29, c["contratista_nombre"], c["contratista_documento"], "Contratista")
++}
++
++func (d *Documento) revisionReinicio(elaboro, aprobo string) {
++	p := d.pdf
++	const x, y, ancho = 17.64, 88.79, 180.27
++	anchos := [4]float64{26.11, 49.04, 49.04, 56.08}
++	p.SetFont("Roboto", "", 8)
++	lineas := func(texto string) []string { return p.SplitText(strings.TrimSpace(texto), anchos[1]-2) }
++	filas := [2][3]string{{"Elaboró", elaboro, "Abogado Oficina de Contratación"}, {"Revisó y Aprobó", aprobo, "Jefe Oficina de Contratación"}}
++	altos := [3]float64{5.07, 5.07, 8.38}
++	for i, fila := range filas {
++		if n := len(lineas(fila[1])); n > 1 {
++			necesario := 5.07 + float64(n-1)*3.31
++			if necesario > altos[i+1] {
++				altos[i+1] = necesario
++			}
++		}
++	}
++	alto := altos[0] + altos[1] + altos[2]
++	p.SetDrawColor(0, 0, 0)
++	p.SetLineWidth(0.35)
++	p.Rect(x, y, ancho, alto, "D")
++	izquierdas := [4]float64{x + 1.76, x + anchos[0] + 1.76, x + anchos[0] + anchos[1] + 1.76, x + anchos[0] + anchos[1] + anchos[2] + 1.76}
++	separador := x
++	for i := 0; i < 3; i++ {
++		separador += anchos[i]
++		p.Line(separador, y, separador, y+alto)
++	}
++	p.Line(x, y+altos[0], x+ancho, y+altos[0])
++	p.Line(x, y+altos[0]+altos[1], x+ancho, y+altos[0]+altos[1])
++	p.SetFont("Roboto", "B", 8)
++	for i, texto := range []string{"Funcionario", "Nombre", "Cargo", "Firma"} {
++		p.Text(izquierdas[i], y+3.50, texto)
++	}
++	for i, fila := range filas {
++		baseY := y + altos[0] + 3.50
++		if i == 1 {
++			baseY += altos[1]
++		}
++		p.SetFont("Roboto", "B", 8)
++		p.Text(izquierdas[0], baseY, fila[0])
++		p.SetFont("Roboto", "", 8)
++		for j, linea := range lineas(fila[1]) {
++			p.Text(izquierdas[1], baseY+float64(j)*3.31, linea)
++		}
++		p.Text(izquierdas[2], baseY, fila[2])
++	}
++}

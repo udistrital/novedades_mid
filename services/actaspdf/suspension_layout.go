@@ -51,7 +51,11 @@ func (d *Documento) dibujarCabeceraTabla() {
 	centro("Proceso: "+d.formato.Proceso, 1, y+c.Alturas[0]+c.Alturas[1], 3.86, false)
 	p.SetFont(d.formato.Diseno.Fuente, "", 9)
 	xCodigo := medioInicio + c.Anchos[1] + 1.87
-	p.Text(xCodigo, y+3.99, "Código: "+d.formato.Codigo)
+	codigo := d.formato.Codigo
+	if d.formato.CodigoCabecera != "" {
+		codigo = d.formato.CodigoCabecera
+	}
+	p.Text(xCodigo, y+3.99, "Código: "+codigo)
 	p.Text(xCodigo, y+c.Alturas[0]+4.80, "Versión: "+d.formato.Version)
 	p.Text(xCodigo, y+c.Alturas[0]+c.Alturas[1]+3.86, "Fecha de Aprobación:")
 	p.Text(xCodigo, y+c.Alturas[0]+c.Alturas[1]+7.81, d.formato.FechaAprobacion)
@@ -92,31 +96,11 @@ func (d *Documento) tablaSuspension(filas []filaSuspension) {
 		}
 		p.SetFont(diseno.Fuente, estilo, 8)
 		for j, linea := range lineas {
-			imprimirLineaCeldaSuspension(p, linea, x+anchoRotulo+3.53, y+3.5+float64(j)*3.31, 128.9, j < len(lineas)-1)
+			imprimirLineaCeldaJustificada(p, linea, x+anchoRotulo+3.53, y+3.5+float64(j)*3.31, 128.9, j < len(lineas)-1)
 		}
 		y += alto
 	}
 	p.SetY(y + 8.25)
-}
-
-func imprimirLineaCeldaSuspension(p *fpdf.Fpdf, texto string, x, y, ancho float64, justificar bool) {
-	palabras := strings.Fields(texto)
-	if !justificar || len(palabras) < 2 {
-		p.Text(x, y, texto)
-		return
-	}
-	suma := 0.0
-	for _, palabra := range palabras {
-		suma += p.GetStringWidth(palabra)
-	}
-	separacion := (ancho - suma) / float64(len(palabras)-1)
-	if separacion < p.GetStringWidth(" ") {
-		separacion = p.GetStringWidth(" ")
-	}
-	for _, palabra := range palabras {
-		p.Text(x, y, palabra)
-		x += p.GetStringWidth(palabra) + separacion
-	}
 }
 
 func (d *Documento) firmasSuspension(ordenador, supervisor, contratista string) {

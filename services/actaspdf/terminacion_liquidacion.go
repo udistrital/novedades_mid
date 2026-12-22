@@ -3,11 +3,24 @@ package actaspdf
 import (
 	"context"
 	"fmt"
+	"strings"
 
+	"github.com/shopspring/decimal"
 	"github.com/udistrital/novedades_mid/models"
 )
 
 type GeneradorTerminacionLiquidacion struct{}
+
+func monedaTerminacion(valor decimal.Decimal) string {
+	return strings.ReplaceAll(Moneda(valor), ".", ",")
+}
+
+func monedaLetrasTerminacion(valor decimal.Decimal) string {
+	if valor.Equal(decimal.NewFromInt(1)) {
+		return "UN PESO"
+	}
+	return strings.ReplaceAll(MonedaLetras(valor), " UNO PESOS", " UN PESOS")
+}
 
 func (GeneradorTerminacionLiquidacion) Generar(ctx context.Context, datos interface{}) ([]byte, error) {
 	d, ok := datos.(*models.TerminacionLiquidacionActa)
@@ -20,12 +33,19 @@ func (GeneradorTerminacionLiquidacion) Generar(ctx context.Context, datos interf
 	}
 	c := ContextoComun(&d.ActaBase)
 	c["fecha_terminacion_anticipada"] = FechaLetras(d.FechaTerminacionAnticipada)
-	c["valor_desembolsado"] = Moneda(d.ValorDesembolsado)
-	c["valor_desembolsado_letras"] = MonedaLetras(d.ValorDesembolsado)
-	c["saldo_contratista"] = Moneda(d.SaldoContratista)
-	c["saldo_contratista_letras"] = MonedaLetras(d.SaldoContratista)
-	c["saldo_universidad"] = Moneda(*d.SaldoUniversidad)
-	c["saldo_universidad_letras"] = MonedaLetras(*d.SaldoUniversidad)
+	c["fecha_terminacion_oficio"] = c["fecha_terminacion_anticipada"]
+	if d.FechaTerminacionOficio != nil && !d.FechaTerminacionOficio.IsZero() {
+		c["fecha_terminacion_oficio"] = FechaLetras(*d.FechaTerminacionOficio)
+	}
+	c["valor"] = monedaTerminacion(d.Contrato.ValorContrato)
+	c["valor_letras"] = monedaLetrasTerminacion(d.Contrato.ValorContrato)
+	c["valor_desembolsado"] = monedaTerminacion(d.ValorDesembolsado)
+	c["valor_desembolsado_letras"] = monedaLetrasTerminacion(d.ValorDesembolsado)
+	c["saldo_contratista"] = monedaTerminacion(d.SaldoContratista)
+	c["saldo_contratista_letras"] = monedaLetrasTerminacion(d.SaldoContratista)
+	c["saldo_universidad"] = monedaTerminacion(*d.SaldoUniversidad)
+	c["saldo_universidad_letras"] = monedaLetrasTerminacion(*d.SaldoUniversidad)
+	c["plazo"] = strings.ToUpper(c["plazo"])
 	c["fecha_certificacion"] = FechaLetras(d.FechaCertificacion)
 	c["numero_oficio_supervisor"] = EscapeTextoUsuario(d.NumeroOficioSupervisor)
 	c["fecha_oficio_supervisor"] = FechaLetras(d.FechaOficioSupervisor)
@@ -34,54 +54,146 @@ func (GeneradorTerminacionLiquidacion) Generar(ctx context.Context, datos interf
 	c["fecha_efectos_legales"] = FechaLetras(d.FechaEfectosLegales)
 	c["texto_clausula_17"] = TextoClausula17Terminacion
 
-	doc.Titulo("ACTA DE TERMINACIÓN Y LIQUIDACIÓN BILATERAL")
-	doc.InfoTabla([][2]string{
-		{"CONTRATO", c["tipo_contrato"]},
-		{"CONTRATO No.", T("{numero_contrato}, suscrito el {fecha_suscripcion}", c)},
-		{"CONTRATANTE", Universidad},
-		{"CONTRATISTA", T("{contratista_nombre}, identificado(a) con {contratista_tipo_doc} No. {contratista_documento} expedida en {contratista_ciudad}", c)},
-		{"SUPERVISOR", T("{supervisor_nombre}, identificado(a) con {supervisor_tipo_doc} No. {supervisor_documento} expedida en {supervisor_ciudad}", c)},
-		{"PLAZO", c["plazo"]},
-		{"VALOR", T("{valor_letras} MONEDA CORRIENTE (${valor} M/CTE)", c)},
-		{"CDP", c["cdp_numero"]}, {"CRP", c["rp_numero"]}, {"FECHA DE INICIO", c["fecha_inicio"]},
+	doc.tablaActaTabular([]filaActaTabular{
+		{"CONTRATO", c["tipo_contrato"], false, false},
+		{"CONTRATO No.", T("{numero_contrato} suscrito el {fecha_suscripcion}", c), false, true},
+		{"CONTRATANTE", ContratanteTablaSuspension, false, false},
+		{"CONTRATISTA", T("{contratista_nombre}, mayor de edad, identificado(a) con {contratista_tipo_doc} No. {contratista_documento} Expedida en {contratista_ciudad}", c), false, false},
+		{"SUPERVISOR", T("{supervisor_nombre}, mayor de edad, identificado(a) con {supervisor_tipo_doc} No. {supervisor_documento} Expedida en {supervisor_ciudad}", c), false, false},
+		{"PLAZO", c["plazo"], true, false},
+		{"VALOR", T("{valor_letras} MONEDA CORRIENTE (${valor} M/CTE)", c), false, false},
+		{"CDP", c["cdp_numero"], true, false},
+		{"CRP", c["rp_numero"], true, false},
+		{"FECHA DE INICIO", c["fecha_inicio"], false, false},
 	})
-	doc.Parrafo(T("Entre los suscritos a saber, <b>{ordenador_nombre}</b>, mayor de edad, identificado(a) con {ordenador_tipo_doc} No. {ordenador_documento} de {ordenador_ciudad} quien actúa en calidad de {ordenador_rol} según {ordenador_resolucion} y ordenador del gasto, y por la otra <b>{contratista_nombre}</b>, mayor de edad, e identificado(a) con {contratista_tipo_doc} No. {contratista_documento} de {contratista_ciudad} quien actúa en calidad de contratista, hemos convenido en <b>TERMINAR ANTICIPADAMENTE Y POR MUTUO ACUERDO</b> y en consecuencia, <b>LIQUIDAR BILATERALMENTE</b> el {tipo_contrato} No. {numero_contrato} del año {vigencia} suscrito el día {fecha_suscripcion}, previas las siguientes <b>CONSIDERACIONES:</b>", c))
-	considerations := []string{
-		"El día {fecha_suscripcion}, LA UNIVERSIDAD y EL CONTRATISTA suscribieron el {tipo_contrato} No. {numero_contrato} de {vigencia}, cuyo objeto es \"{objeto_contrato}\".",
-		"Que el plazo de ejecución del contrato se estableció por {plazo} contados a partir de la suscripción de la correspondiente Acta de inicio, lo cual tuvo lugar el día {fecha_inicio}.",
-		"Que se pactó como valor del contrato la suma de {valor_letras} MONEDA CORRIENTE (${valor} M/Cte.).",
-		"Que la cláusula 17 del {tipo_contrato} No. {numero_contrato} de {vigencia}, establece que <b>\"{texto_clausula_17}\"</b>.",
-		"Que el contratista mediante oficio de fecha {fecha_oficio_supervisor}, solicita la Terminación Anticipada y Liquidación Bilateral del {tipo_contrato} No. {numero_contrato} de {vigencia} al supervisor a partir del día {fecha_terminacion_anticipada}.",
-		"Que según certificación de fecha {fecha_certificacion}, expedida por el Líder de la Unidad de Presupuesto, el {tipo_contrato} No. {numero_contrato} de {vigencia} presenta un saldo a la fecha de {saldo_contratista_letras} MONEDA CORRIENTE (${saldo_contratista} M/CTE).",
-		"Que mediante oficio No. {numero_oficio_supervisor} de fecha {fecha_oficio_supervisor} el supervisor del {tipo_contrato} No. {numero_contrato} de {vigencia}, le comunicó a {ordenador_nombre} en calidad de Ordenador del Gasto, la autorización para la terminación anticipada del mismo, a partir del {fecha_terminacion_anticipada}.",
-		"Que por medio del oficio No. {numero_oficio_ordenador} de fecha {fecha_oficio_ordenador}, recibido por la Oficina de Contratación, {ordenador_nombre} como Ordenador del Gasto, solicitó la elaboración del acta de terminación anticipada y liquidación bilateral del {tipo_contrato} No. {numero_contrato} de {vigencia} a partir del {fecha_terminacion_anticipada}.",
+	const cuerpoX, cuerpoAncho = 26.46, 164.04
+	const considerandoX, considerandoAncho = 33.87, 156.63
+	const clausulaX, clausulaAncho = 25.65, 164.85
+	doc.parrafoActaTabular(T(TextoComparecenciaTerminacion, c), cuerpoX, cuerpoAncho, doc.lineHeight, 0, false)
+	considerandos := []string{
+		TextoConsiderando1Terminacion, TextoConsiderando2Terminacion, TextoConsiderando3Terminacion,
+		TextoConsiderando4Terminacion, TextoConsiderando5Terminacion, TextoConsiderando6Terminacion,
+		TextoConsiderando7Terminacion, TextoConsiderando8Terminacion,
 	}
 	if d.AdicionPrevia != nil {
 		a := d.AdicionPrevia
 		c["fecha_prorroga"] = FechaLetras(a.Fecha)
-		c["valor_adicion_letras"] = MonedaLetras(a.ValorAdicion)
-		c["valor_adicion"] = Moneda(a.ValorAdicion)
+		c["valor_adicion_letras"] = monedaLetrasTerminacion(a.ValorAdicion)
+		c["valor_adicion"] = monedaTerminacion(a.ValorAdicion)
 		c["plazo_prorroga_letras"] = PlazoLetras(a.ProrrogaMeses, a.ProrrogaDias)
-		considerations = append(considerations, "Que el día {fecha_prorroga} se realizó la modificación en adición y prórroga al {tipo_contrato} No. {numero_contrato} de {vigencia}, en su orden por la suma de {valor_adicion_letras} MONEDA CORRIENTE (${valor_adicion} M/CTE), y prórroga en tiempo por {plazo_prorroga_letras}.")
+		considerandos = append(considerandos, "Que el día {fecha_prorroga} se realizó la modificación en adición y prórroga al {tipo_contrato} No. {numero_contrato} de {vigencia}, en su orden por la suma de {valor_adicion_letras} MONEDA CORRIENTE (${valor_adicion} M/CTE), y prórroga en tiempo por {plazo_prorroga_letras}.")
 	}
-	doc.Considerandos(considerations, c)
-	doc.Seccion(CierreAcuerdo)
-	doc.Parrafo(T("<b>CLÁUSULA PRIMERA: TERMINAR DE MANERA ANTICIPADA Y LIQUIDAR BILATERALMENTE</b> el contrato No. {numero_contrato} de {vigencia}, a partir del {fecha_terminacion_anticipada}, de la siguiente manera:", c))
-	doc.Tabla([]string{"Concepto", "Valor"}, [][]string{
+	for i, texto := range considerandos {
+		if i == 5 {
+			doc.pdf.AddPage()
+			doc.pdf.SetY(doc.formato.Diseno.MargenSuperior)
+		}
+		doc.parrafoActaTabular(T(texto, c), considerandoX, considerandoAncho, doc.lineHeight, i+1, false)
+	}
+	doc.parrafoActaTabular("Por lo anterior las partes acuerdan las siguientes <b>CLÁUSULAS:</b>", cuerpoX, cuerpoAncho, doc.lineHeight, 0, false)
+	doc.parrafoActaTabular(T(TextoClausula1Terminacion, c), clausulaX, clausulaAncho, 0, 0, false)
+	doc.cuadroFinancieroTerminacion(c)
+	doc.espacioHastaTerminacion(146.85)
+	doc.parrafoActaTabular(T(TextoClausula2Terminacion, c), clausulaX, clausulaAncho, doc.lineHeight, 0, false)
+	doc.espacioHastaTerminacion(167.54)
+	doc.parrafoActaTabular(T(TextoClausula3Terminacion, c), clausulaX, clausulaAncho, doc.lineHeight, 0, false)
+	doc.espacioHastaTerminacion(184.00)
+	doc.parrafoActaTabular(T(TextoClausula4Terminacion, c), clausulaX, clausulaAncho, doc.lineHeight, 0, false)
+	doc.espacioHastaTerminacion(208.95)
+	doc.parrafoActaTabular(T(TextoClausula5Terminacion, c), cuerpoX, cuerpoAncho, doc.lineHeight, 0, false)
+	if d.NuevaClausula != nil && strings.TrimSpace(*d.NuevaClausula) != "" {
+		doc.parrafoActaTabular("<b>CLÁUSULA SEXTA:</b> "+EscapeTextoUsuario(*d.NuevaClausula), cuerpoX, cuerpoAncho, doc.lineHeight, 0, false)
+	}
+	doc.espacioHastaTerminacion(225.40)
+	doc.parrafoActaTabular(T("En constancia de lo consignado en el presente documento, se firma en "+CiudadFirmaDefecto+", el día {fecha_expedicion_acta}", c), cuerpoX, cuerpoAncho, 0, 0, false)
+	doc.pdf.AddPage()
+	doc.firmasTerminacion(c["ordenador_nombre"], c["supervisor_nombre"], c["contratista_nombre"])
+	doc.revisionTerminacion(c["elaboro"], c["jefe_juridica_nombre"])
+	return doc.Bytes()
+}
+
+func (d *Documento) espacioHastaTerminacion(y float64) {
+	if d.pdf.GetY() < y {
+		d.pdf.SetY(y)
+	}
+}
+
+func (d *Documento) cuadroFinancieroTerminacion(c Contexto) {
+	p := d.pdf
+	d.espacioHastaTerminacion(122.15)
+	y := p.GetY() + 2.72
+	filas := [][2]string{
 		{"Valor del contrato", "$" + c["valor"]},
 		{"Valor desembolsado", "$" + c["valor_desembolsado"]},
 		{"Saldo a favor del contratista", "$" + c["saldo_contratista"]},
 		{"Saldo a favor de la Universidad", "$" + c["saldo_universidad"]},
-	})
-	clauses := AgregarNuevaClausula([]Clausula{
-		{Cuerpo: "Teniendo en cuenta que el Contratista ejecutó los servicios hasta el día {fecha_terminacion_anticipada}, queda un saldo pendiente a su favor, por la suma de {saldo_contratista_letras} <b>M/CTE (${saldo_contratista} M/CTE)</b>, en atención a que es un valor no ejecutado en el contrato."},
-		{Encabezado: "ORDENAR", Cuerpo: "liberar el saldo a favor de la <b>UNIVERSIDAD DISTRITAL FRANCISCO JOSÉ DE CALDAS</b> por valor de {saldo_universidad_letras} <b>M/CTE (${saldo_universidad} M/CTE)</b>, en atención a que es un valor no ejecutado en el contrato."},
-		{Cuerpo: "Las partes manifiestan que aceptan la Terminación Anticipada y Liquidación Bilateral del {tipo_contrato} No. {numero_contrato} del día {fecha_suscripcion}, con efectos legales a partir del \"{fecha_efectos_legales}\" y se liberan mutuamente de cualquier otra obligación que pueda derivarse del mismo, declarándose a paz y salvo por todo concepto una vez se compruebe el pago de la cláusula segunda de la presente Acta."},
-		{Encabezado: "PUBLICACIÓN.", Cuerpo: "En virtud de lo dispuesto en el Estatuto de Contratación – {acuerdo} y las normas vigentes, se procederá a la publicación del presente documento en el SECOP II que administra la Agencia Nacional de Contratación Pública – Colombia Compra Eficiente."},
-	}, d.NuevaClausula)
-	doc.Clausulas(clauses, c, 1)
-	doc.Parrafo(T("En constancia de lo consignado, se firma en "+CiudadFirmaDefecto+", el día {fecha_expedicion_acta}.", c))
-	doc.Firmas([][2]string{{c["ordenador_nombre"], "Ordenador del Gasto"}, {c["supervisor_nombre"], "Supervisor"}, {c["contratista_nombre"], "Contratista"}})
-	doc.AgregarRevision(&d.ActaBase, c)
-	return doc.Bytes()
+	}
+	for _, fila := range filas {
+		p.SetFont("Roboto", "B", 8)
+		p.Text(28.22, y, fila[0])
+		p.SetFont("Roboto", "", 8)
+		p.Text(126.29, y, fila[1])
+		y += 4.70
+	}
+	p.SetY(y + 3.30)
+}
+
+func (d *Documento) firmasTerminacion(ordenador, supervisor, contratista string) {
+	p := d.pdf
+	firmar := func(x, y float64, nombre, rol string) {
+		p.SetFont("Roboto", "", 8)
+		p.Text(x, y, "______________________________________")
+		p.Text(x, y+4.70, nombre)
+		p.Text(x, y+9.40, rol)
+	}
+	firmar(28.22, 58.08, ordenador, "Ordenador de Gasto")
+	firmar(126.29, 58.08, supervisor, "Supervisor")
+	firmar(28.22, 82.30, contratista, "Contratista")
+}
+
+func (d *Documento) revisionTerminacion(elaboro, aprobo string) {
+	p := d.pdf
+	x, y := 17.64, 104.84
+	anchos := []float64{26.11, 49.04, 49.04, 56.09}
+	p.SetFont("Roboto", "", 8)
+	lineasElaboro := p.SplitText(strings.TrimSpace(elaboro), anchos[1]-2)
+	altoElaboro := 5.07
+	if len(lineasElaboro) > 1 {
+		altoElaboro += float64(len(lineasElaboro)-1) * 3.31
+	}
+	lineasAprobacion := p.SplitText(strings.TrimSpace(aprobo), anchos[1]-2)
+	altoAprobacion := 5.07
+	if len(lineasAprobacion) > 1 {
+		altoAprobacion += float64(len(lineasAprobacion)-1) * 3.31
+	}
+	alto := 5.07 + altoElaboro + altoAprobacion
+	p.SetDrawColor(0, 0, 0)
+	p.SetLineWidth(0.35)
+	p.Rect(x, y, 180.28, alto, "D")
+	separador := x
+	for i := 0; i < 3; i++ {
+		separador += anchos[i]
+		p.Line(separador, y, separador, y+alto)
+	}
+	p.Line(x, y+5.07, x+180.28, y+5.07)
+	p.Line(x, y+5.07+altoElaboro, x+180.28, y+5.07+altoElaboro)
+	izquierdas := []float64{x + 1.88, x + anchos[0] + 1.88, x + anchos[0] + anchos[1] + 1.88, x + anchos[0] + anchos[1] + anchos[2] + 1.88}
+	p.SetFont("Roboto", "B", 8)
+	for i, cabecera := range []string{"Nombre", "Cargo", "Firma"} {
+		p.Text(izquierdas[i+1], y+3.50, cabecera)
+	}
+	filas := [][]string{{"Proyectó", elaboro, "Abogado Oficina de Contratación"}, {"Aprobó", aprobo, "Jefe Oficina de Contratación"}}
+	for i, fila := range filas {
+		baseY := y + 8.57
+		if i > 0 {
+			baseY += altoElaboro
+		}
+		p.SetFont("Roboto", "B", 8)
+		p.Text(izquierdas[0], baseY, fila[0])
+		p.SetFont("Roboto", "", 8)
+		for j, linea := range p.SplitText(strings.TrimSpace(fila[1]), anchos[1]-2) {
+			p.Text(izquierdas[1], baseY+float64(j)*3.31, linea)
+		}
+		p.Text(izquierdas[2], baseY, fila[2])
+	}
 }
