@@ -11,7 +11,7 @@ import (
 //go:embed assets/suspension_sigud.png
 var logoSIGUD []byte
 
-func (d *Documento) dibujarCabeceraSuspension() {
+func (d *Documento) dibujarCabeceraTabla() {
 	p := d.pdf
 	c := d.formato.Diseno.CabeceraTabla
 	x, y := c.X, c.Y
@@ -32,7 +32,7 @@ func (d *Documento) dibujarCabeceraSuspension() {
 	opciones := fpdf.ImageOptions{ImageType: "PNG"}
 	p.RegisterImageOptionsReader("escudo-suspension", opciones, bytes.NewReader(logoProrroga()))
 	p.ImageOptions("escudo-suspension", c.EscudoX, c.EscudoY, c.EscudoAncho, c.EscudoAlto, false, opciones, 0, "")
-	p.RegisterImageOptionsReader("sigud-suspension", opciones, bytes.NewReader(logoSIGUD))
+	p.RegisterImageOptionsReader("sigud-suspension", opciones, bytes.NewReader(c.MarcaImagen))
 	p.ImageOptions("sigud-suspension", c.MarcaX, c.MarcaY, c.MarcaAncho, c.MarcaAlto, false, opciones, 0, "")
 	centro := func(texto string, columna int, arriba, paso float64, negrita bool) {
 		fuente := ""

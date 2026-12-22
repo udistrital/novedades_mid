@@ -42,6 +42,7 @@ type CabeceraTablaPDF struct {
 	Alturas                                   [3]float64
 	EscudoX, EscudoY, EscudoAncho, EscudoAlto float64
 	MarcaX, MarcaY, MarcaAncho, MarcaAlto     float64
+	MarcaImagen                               []byte
 }
 
 var Formatos = map[string]Formato{
@@ -58,6 +59,7 @@ var Formatos = map[string]Formato{
 				Alturas: [3]float64{5.49, 6.90, 9.55},
 				EscudoX: 17.11, EscudoY: 11.64, EscudoAncho: 15.17, EscudoAlto: 15.23,
 				MarcaX: 175.15, MarcaY: 11.64, MarcaAncho: 22.93, MarcaAlto: 6.13,
+				MarcaImagen: logoSIGUD,
 			},
 		},
 	},
@@ -80,6 +82,19 @@ var Formatos = map[string]Formato{
 	"cesion": {
 		Titulo: "ACTA DE CESIÓN", Codigo: "GC-PR-014-FR-052", Version: "02",
 		FechaAprobacion: "29/09/2025", Macroproceso: "Gestión de Recursos", Proceso: "Gestión de Contratación",
+		Diseno: &DisenoPDF{
+			MargenHorizontal: 26.46, MargenDerecho: 25.40, MargenSuperior: 38.70, MargenInferior: 12,
+			Interlineado: 4.13, SangriaConsiderando: 7.29, BaseTexto: 3.35,
+			Fuente: "Roboto", SinPie: true,
+			CabeceraTabla: &CabeceraTablaPDF{
+				X: 14.11, Y: 10.58, Borde: 0.35,
+				Anchos:  [4]float64{20.81, 89.61, 49.04, 27.87},
+				Alturas: [3]float64{5.49, 6.90, 9.55},
+				EscudoX: 17.11, EscudoY: 11.64, EscudoAncho: 15.17, EscudoAlto: 15.23,
+				MarcaX: 175.15, MarcaY: 11.64, MarcaAncho: 22.93, MarcaAlto: 6.13,
+				MarcaImagen: logoSIGUDCesion,
+			},
+		},
 	},
 	"terminacion_liquidacion": {
 		Titulo: "ACTA DE TERMINACIÓN Y LIQUIDACIÓN BILATERAL", Codigo: "GC-PR-014-FR-057", Version: "02",
@@ -105,6 +120,23 @@ const (
 	TextoParagrafo19Garantia     = "PARÁGRAFO. En caso de operar la suspensión del contrato, <b>EL CONTRATISTA</b> se compromete a presentar certificado de modificación de la garantía única, ampliando su vigencia por el término que dure la suspensión"
 	TextoClausula17Terminacion   = "Terminación. Serán causales de terminación del contrato el común acuerdo de las partes al respecto, la ocurrencia de cualquier circunstancia de fuerza mayor o caso fortuito que impida la ejecución del contrato, así como el cumplimiento del plazo pactado para su ejecución. Adicionalmente, dará lugar a la terminación anticipada del contrato el incumplimiento de sus obligaciones, por parte de EL CONTRATISTA, debidamente comprobado, que impida continuar con su ejecución"
 	TextoClausula15Cesion        = "El Contratista no puede ceder parcial ni totalmente sus obligaciones o derechos derivados del presente Contrato, sin la autorización previa y por escrito de <b>LA UNIVERSIDAD</b>"
+	ResolucionRectoriaCesion     = "Resolución de Rectoría Nro. 262-2025"
+	TextoComparecenciaCesion     = "Entre los suscritos a saber, {ordenador_nombre}, mayor de edad, identificado(a) con {ordenador_tipo_doc} No. {ordenador_documento} de {ordenador_ciudad}, quien actúa en calidad de {ordenador_rol} según {ordenador_resolucion} debidamente autorizado para contratar según Acuerdo Nro. 03 de 2015 ( Estatuto de Contratación de la Universidad Distrital Francisco José de Caldas), {resolucion_rectoria_cesion} , y, de otra {contratista_nombre}, mayor de edad, e identificado(a) con {contratista_tipo_doc} No. {contratista_documento} de {contratista_ciudad} quien actúa en calidad de <b>CONTRATISTA CEDENTE</b>, y {cesionario_nombre} con {cesionario_tipo_doc} No. {cesionario_documento}, como <b>CONTRATISTA CESIONARIO</b> , acordamos suscribir la presente “acta de cesión de contrato”, previas las siguientes consideraciones:"
+	TextoConsiderando1Cesion     = "Que entre la {universidad} y el señor {contratista_nombre}, se suscribió el {tipo_contrato} No. {numero_contrato} de {vigencia}, cuyo objeto es “{objeto_contrato}”"
+	TextoConsiderando2Cesion     = "Que la cláusula 3 del {tipo_contrato} No. {numero_contrato} de {vigencia}, establece como valor del contrato <i>“(...) El valor del presente Contrato corresponde a la suma de <b>{valor_letras} MONEDA CORRIENTE (${valor} M/CTE)</b> incluido IVA, así como todos los impuestos y retenciones legalmente (...)“.</i>"
+	TextoConsiderando3Cesion     = "Que la cláusula 6 del {tipo_contrato} No. {numero_contrato} de {vigencia}, establece como plazo del contrato <i>“El plazo de ejecución del Contrato es <b>{plazo}</b>, contados a partir del cumplimiento de los requisitos de ejecución“, esto es, según el acta de inicio el {fecha_inicio}.</i>"
+	TextoConsiderando4Cesion     = "Que la cláusula 15 del {tipo_contrato} No. {numero_contrato} de {vigencia}, establece que <i>“{texto_clausula_15}\"</i>"
+	TextoConsiderando5Cesion     = "Que, mediante escrito de fecha {fecha_solicitud}, el(la) Contratista {contratista_nombre} (cedente), solicita a {supervisor_nombre} quien cumple la función de supervisor, la autorización para realizar la Cesión del {tipo_contrato} a partir del día {fecha_cesion}."
+	TextoConsiderando6Cesion     = "Que mediante oficio {numero_oficio_supervisor} de fecha {fecha_oficio_supervisor}, el supervisor del {tipo_contrato} No. {numero_contrato} de {vigencia}, le comunicó al señor(a) {ordenador_nombre} en calidad de Ordenador del Gasto del citado contrato, la autorización para ceder el mismo, a partir del día {fecha_cesion} a {cesionario_nombre} quien cumple con las calidades y competencias para desarrollar el objeto del Contrato."
+	TextoConsiderando7Cesion     = "Que por medio del oficio {numero_oficio_supervisor} de fecha {fecha_oficio_supervisor}, recibido por la Oficina de Contratación, {ordenador_nombre}, como Ordenador del Gasto, solicitó la elaboración del acta de cesión del {tipo_contrato} No. {numero_contrato} de {vigencia} a partir del día {fecha_cesion}, a nombre de {cesionario_nombre}(CESIONARIO) , y aportó un estado financiero expedido por la Unidad de Presupuesto, en donde informa lo siguiente.:"
+	TextoFinanciero1Cesion       = "Por los servicios prestados por el señor(a) {contratista_nombre} (CONTRATISTA CEDENTE), hasta el día {fecha_terminacion_cedente}, se reconoció un valor total de {valor_desembolsado_letras} MONEDA CORRIENTE (${valor_desembolsado} M/CTE), y ejecuto del contrato un plazo de {plazo_cedente_letras}."
+	TextoFinanciero2Cesion       = "Existe un valor pendiente por cancelar al señor(a) {contratista_nombre}<b>(CEDENTE)</b>, por valor de {valor_a_favor_letras} MONEDA CORRIENTE (${valor_a_favor} M/CTE), correspondiente al plazo ejecutado de {dias_pago_cedente_letras}."
+	TextoFinanciero3Cesion       = "La suma a ceder al señor(a) {cesionario_nombre} <b>(CESIONARIO)</b> es de {valor_cesionario_letras} MONEDA CORRIENTE (${valor_cesionario} M/CTE), por un plazo de {plazo_cesionario}."
+	TextoClausula1Cesion         = "<b>CLÁUSULA PRIMERA: EL CEDENTE</b> {contratista_nombre} cede el {tipo_contrato} No. {numero_contrato}, suscrito el día {fecha_suscripcion}, a nombre de {cesionario_nombre} <b>(CESIONARIO)</b> , en todas las obligaciones, términos y condiciones pactadas en el contrato, con efectos legales a partir del día {fecha_cesion}."
+	TextoClausula2Cesion         = "<b>CLAUSULA SEGUNDA:</b> El valor a ceder del contrato corresponde a la suma de {valor_cesionario_letras} MONEDA CORRIENTE (${valor_cesionario} M/CTE). ."
+	TextoClausula3Cesion         = "<b>CLAUSULA TERCERA: EL CESIONARIO</b> acepta todos los derechos y obligaciones que se desprenden del {tipo_contrato} No. {numero_contrato} de {vigencia} a partir de la fecha {fecha_cesion} por un plazo de {plazo_cesionario}."
+	TextoClausula4Cesion         = "<b>CLAUSULA CUARTA: GARANTÍA. EL CESIONARIO</b> se compromete a modificar la Póliza de Cumplimiento con sus amparos, expedida en virtud del {tipo_contrato} No. {numero_contrato} de {vigencia}o a expedir una nueva de conformidad con la suscripción del presente documento."
+	TextoClausula5Cesion         = "<b>CLAUSULA QUINTA: PUBLICACIÓN.</b> - En virtud de lo dispuesto en el Estatuto de Contratación – {acuerdo} y las normas vigentes, se procederá a la publicación del presente documento de cesión en el SECOP II que administra la Agencia Nacional de Contratación Pública – Colombia Compra Eficiente."
 	TextoClausula16Modificacion  = "El contrato solo podrá ser modificado, adicionado y/o prorrogado de mutuo acuerdo entre las partes, mediante OTROSI, el cual hará parte integral del presente contrato"
 	TextoClausula16Prorroga      = "El contrato solo podrá ser modificado, adicionado y/ o prorrogado de mutuo acuerdo entre las partes, mediante OTROSI, el cual hará parte integral del presente contrato"
 	TextoConsiderando6Prorroga   = "Que la presente adición no supera el {limite_adicion}% del valor inicialmente pactado, por lo que la solicitud se ajusta a lo consagrado en el inciso 2º del artículo 86 de la Resolución de Rectoría 262 de 2015 (Procedimiento para Adición, Prórroga o Modificación del Contrato), resultando procedente suscribir el presente documento."

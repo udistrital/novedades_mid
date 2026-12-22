@@ -125,7 +125,7 @@ func (d *Documento) dibujarCabecera() {
 	p := d.pdf
 	if diseno := d.formato.Diseno; diseno != nil {
 		if diseno.CabeceraTabla != nil {
-			d.dibujarCabeceraSuspension()
+			d.dibujarCabeceraTabla()
 			return
 		}
 		if diseno.LogoAncho > 0 {
